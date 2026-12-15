@@ -3,7 +3,6 @@ import re
 import time
 import urllib.request
 
-# Độ dài chữ số chuẩn của 27 giải Miền Bắc từ ĐB đến G7
 EXPECTED_LENGTHS = [
     5,                      # ĐB (1)
     5,                      # G1 (1)
@@ -20,15 +19,14 @@ def fetch_clean_text(target_url):
     req = urllib.request.Request(
         reader_url,
         headers={
-            "User-Agent": "Mozilla/5.0",
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
             "X-Return-Format": "markdown"
         }
     )
-    with urllib.request.urlopen(req, timeout=35) as resp:
+    with urllib.request.urlopen(req, timeout=45) as resp:
         return resp.read().decode("utf-8", errors="ignore")
 
 def match_27_prizes(tokens):
-    # Tìm chuỗi 27 số liên tiếp khớp chính xác độ dài (5,5,5,5,5..4..3..2)
     n = len(tokens)
     for i in range(n - 26):
         window = tokens[i:i + 27]
@@ -38,7 +36,6 @@ def match_27_prizes(tokens):
 
 def parse_page(text, store):
     added = 0
-    # Tách theo mốc ngày DD/MM/YYYY kể cả khi dính chữ phía trước (vd: Thứ Ba15/12/2026)
     parts = re.split(r"(?=(?<!\d)\d{1,2}[-/]\d{1,2}[-/]20\d{2}(?!\d))", text)
     for part in parts:
         m_date = re.match(r"(?<!\d)(\d{1,2})[-/](\d{1,2})[-/](20\d{2})(?!\d)", part)
@@ -49,13 +46,13 @@ def parse_page(text, store):
             continue
         iso = f"{year}-{month:02d}-{day:02d}"
 
-        # Bỏ 3 số đầu chính là ngày/tháng/năm vừa khớp
-        body = part[m_date.end():][:2200]
+        body = part[m_date.end():][:2400]
         tokens = re.findall(r"(?<!\d)\d{2,5}(?!\d)", body)
         prizes_27 = match_27_prizes(tokens)
         if prizes_27:
+            if iso not in store:
+                added += 1
             store[iso] = {"numbers": prizes_27, "source": "live"}
-            added += 1
     return added
 
 def main():
@@ -65,27 +62,39 @@ def main():
     except Exception:
         store = {}
 
-    # Quét nhiều trang lịch sử để gom đủ tối đa 120 ngày gần nhất
-    pages = [f"https://xoso.com.vn/xo-so-mien-bac/xsmb-p{p}.html" for p in range(1, 15)]
+    # Ưu tiên các trang tổng hợp nhiều kỳ (30, 60, 90, 100 ngày) + các trang lịch sử
+    urls = [
+        "https://xoso.com.vn/xo-so-mien-bac/xsmb-p1.html",
+        "https://xoso.com.vn/xo-so-mien-bac/xsmb-30-ngay.html",
+        "https://xoso.com.vn/xo-so-mien-bac/xsmb-60-ngay.html",
+        "https://xoso.com.vn/xo-so-mien-bac/xsmb-90-ngay.html",
+        "https://xoso.com.vn/xo-so-mien-bac/xsmb-100-ngay.html",
+        "https://xosodaiphat.com/xsmb-30-ngay.html"
+    ]
 
-    for url in pages:
+    # Nếu chưa đủ 120 ngày, quét thêm các trang phân trang p2..p18 với độ trễ an toàn
+    for p in range(2, 19):
+        urls.append(f"https://xoso.com.vn/xo-so-mien-bac/xsmb-p{p}.html")
+
+    for url in urls:
+        if len(store) >= 122:
+            break
         try:
-            print("Fetching:", url)
+            print(f"[{len(store)}/120] Fetching:", url)
             txt = fetch_clean_text(url)
-            added = parse_page(txt, store)
-            print(f"-> Matched {added} valid days")
-            if len(store) >= 125:
-                break
-            time.sleep(1.5)
+            new_days = parse_page(txt, store)
+            print(f"-> Added {new_days} new days (Total: {len(store)})")
+            # Nghỉ 4 giây để tránh bị giới hạn tốc độ từ r.jina.ai
+            time.sleep(4)
         except Exception as e:
             print(f"-> Skipped {url}: {e}")
+            time.sleep(5)
 
-    # Sắp xếp giảm dần theo ngày cho dễ đọc
     sorted_store = dict(sorted(store.items(), key=lambda x: x[0], reverse=True))
     with open("data.json", "w", encoding="utf-8") as f:
         json.dump(sorted_store, f, ensure_ascii=False, indent=2)
 
-    print(f"Done! Total valid days saved in data.json: {len(sorted_store)}")
+    print(f"Finished! Total valid days saved in data.json: {len(sorted_store)}")
 
 if __name__ == "__main__":
     main()
