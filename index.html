@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Phân Tích Chuỗi Thời Gian & Mô Hình Xác Suất 120 Kỳ</title>
+  <style>
+    :root {
+      --bg: #faf9f6;
+      --surface: #ffffff;
+      --surface-alt: #f3f1ec;
+      --ink: #18181b;
+      --ink-muted: #52525b;
+      --ink-subtle: #71717a;
+      --border: #e4e4e7;
+      --border-strong: #d4d4d8;
+      --accent: #0f172a;
+      --accent-soft: #e2e8f0;
+      --highlight: #b45309;
+      --highlight-bg: #fef3c7;
+      --success: #15803d;
+      --success-bg: #dcfce7;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-serif: Georgia, "Times New Roman", Times, serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+    }
+
+    header {
+      border-bottom: 2px solid var(--ink);
+      padding-bottom: 18px;
+      margin-bottom: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+    }
+
+    .kicker {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-subtle);
+      margin-bottom: 6px;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(23px, 3.2vw, 33px);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+
+    .subtitle {
+      font-size: 14px;
+      color: var(--ink-muted);
+      margin-top: 6px;
+    }
+
+    .control-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 13px 16px;
+      margin-bottom: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .control-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      color: var(--ink);
+      border: 1px solid var(--border);
+    }
+
+    .badge.auto-tomorrow {
+      background: var(--highlight-bg);
+      color: var(--highlight);
+      border-color: #fde68a;
+    }
+
+    .badge.live-ok {
+      background: var(--success-bg);
+      color: var(--success);
+      border-color: #bbf7d0;
+    }
+
+    .badge.sim-mode {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    input[type="date"], select {
+      font-family: var(--font-sans);
+      font-size: 13px;
+      padding: 6px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--ink);
+    }
+
+    button {
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    button:hover { background: var(--surface-alt); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    button.primary {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    button.primary:hover { opacity: 0.9; }
+
+    button.active-pill {
+      background: var(--ink);
+      color: #ffffff;
+      border-color: var(--ink);
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      border-bottom: 1px solid var(--border-strong);
+      padding-bottom: 8px;
+      margin: 26px 0 16px;
+      gap: 8px;
+    }
+
+    .section-head h2 {
+      font-family: var(--font-serif);
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .section-meta {
+      font-size: 12.5px;
+      color: var(--ink-subtle);
+    }
+
+    .top-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .prob-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .prob-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.05);
+    }
+
+    .prob-card.rank-1 {
+      border: 1.5px solid var(--ink);
+      background: linear-gradient(to bottom, #ffffff, #faf8f2);
+    }
+
+    .rank-tag {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--ink-subtle);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .num-hero {
+      font-family: var(--font-mono);
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      margin: 6px 0;
+    }
+
+    .prob-bar-bg {
+      height: 5px;
+      background: var(--surface-alt);
+      border-radius: 3px;
+      overflow: hidden;
+      margin: 8px 0;
+    }
+
+    .prob-bar-fill {
+      height: 100%;
+      background: var(--ink);
+    }
+
+    .prob-card.rank-1 .prob-bar-fill { background: var(--highlight); }
+
+    .card-stats {
+      font-size: 12px;
+      color: var(--ink-muted);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 20px;
+      margin-bottom: 26px;
+    }
+
+    @media (max-width: 860px) {
+      .two-col { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+    }
+
+    .panel h3 {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .matrix-grid {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 4px;
+    }
+
+    .cell {
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 6px 2px;
+      text-align: center;
+      font-family: var(--font-mono);
+      cursor: pointer;
+    }
+
+    .cell:hover { border-color: var(--ink); }
+    .cell .c-num { font-size: 13px; font-weight: 700; display: block; }
+    .cell .c-sub { font-size: 10px; color: var(--ink-subtle); display: block; }
+
+    .heat-high { background: #fef3c7; border-color: #f59e0b; }
+    .heat-med  { background: #f4f4f5; }
+    .heat-low  { background: #ffffff; opacity: 0.82; }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+
+    th {
+      background: var(--surface-alt);
+      font-weight: 700;
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+    }
+
+    tr:last-child td { border-bottom: none; }
+    .mono { font-family: var(--font-mono); }
+
+    .pill-num {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 6px;
+      margin: 2px;
+      border-radius: 4px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+    }
+
+    .pill-num.is-top {
+      background: var(--highlight-bg);
+      color: var(--highlight);
+      border-color: #f59e0b;
+      font-weight: 800;
+    }
+
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      z-index: 50;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border-radius: 10px;
+      max-width: 520px;
+      width: 100%;
+      padding: 20px;
+      border: 1px solid var(--border-strong);
+    }
+
+    .modal textarea {
+      width: 100%;
+      height: 110px;
+      margin: 10px 0;
+      padding: 10px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+    }
+
+    footer {
+      margin-top: 36px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--ink-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <div class="kicker">Báo cáo Thống kê Chuỗi Thời Gian • Tự động hóa 18:30</div>
+        <h1>Mô Hình Phân Tích Tần Suất &amp; Xác Suất Bộ Số (00–99)</h1>
+        <p class="subtitle" id="target-subtitle">Đang khởi tạo dữ liệu chuỗi thời gian...</p>
+      </div>
+      <div class="control-group">
+        <span id="source-status" class="badge sim-mode">Đang kiểm tra nguồn dữ liệu...</span>
+        <button id="btn-sync" class="primary" onclick="syncExternalSource()">Đồng bộ ngay</button>
+        <button onclick="openManualModal()">Nhập tay</button>
+        <button onclick="exportJSONBackup()">Xuất data.json</button>
+      </div>
+    </header>
+
+    <!-- Thanh điều khiển mốc 18:30 & Đếm ngược tự động -->
+    <div class="control-bar">
+      <div class="control-group">
+        <span style="font-size: 13px; font-weight: 700;">Kỳ phân tích:</span>
+        <button id="btn-auto" class="active-pill" onclick="setMode('auto')">Tự động mốc 18:30</button>
+        <button id="btn-today" onclick="setMode('today')">Hôm nay</button>
+        <button id="btn-tomorrow" onclick="setMode('tomorrow')">Ngày mai</button>
+        <input type="date" id="custom-date" onchange="setCustomDate(this.value)" />
+      </div>
+      <div class="control-group">
+        <span id="auto-timer-badge" class="badge">Hẹn giờ tự động: 18:32 hàng ngày</span>
+        <span id="cutoff-badge" class="badge auto-tomorrow">Đang xác định khung giờ...</span>
+      </div>
+    </div>
+
+    <!-- Top Ranked Candidates -->
+    <div class="section-head">
+      <h2 id="top-section-title">Cao Nhất Cho Kỳ Mục Tiêu</h2>
+      <span class="section-meta" id="window-range-label">Cửa sổ quan sát: 120 kỳ liền trước</span>
+    </div>
+    <div class="top-grid" id="top-cards"></div>
+
+    <!-- Matrix & Statistical Breakdown -->
+    <div class="two-col">
+      <div class="panel">
+        <h3>
+          <span>Bản đồ nhiệt xác suất toàn bộ 100 biến số (00–99)</span>
+          <span style="font-size: 11px; font-weight: 500; color: var(--ink-subtle);">Vàng đậm: Nhóm ưu tiên</span>
+        </h3>
+        <div class="matrix-grid" id="heatmap-matrix"></div>
+      </div>
+
+      <div class="panel">
+        <h3>
+          <span>Bảng xếp hạng chi tiết Top 12</span>
+          <span style="font-size: 11px; font-weight: 500; color: var(--ink-subtle);">Tần suất / Độ trễ / Xác suất</span>
+        </h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Hạng</th>
+                <th>Số</th>
+                <th>Tần suất (120k)</th>
+                <th>Độ trễ (kỳ)</th>
+                <th>Xác suất (%)</th>
+              </tr>
+            </thead>
+            <tbody id="top-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 27-Variable Daily Record Table -->
+    <div class="section-head">
+      <h2>Bảng Dữ Liệu Miền Bắc Chi Tiết (27 Biến Số / Kỳ)</h2>
+      <div class="control-group">
+        <label for="history-filter" style="font-size: 12.5px; color: var(--ink-muted);">Chọn ngày hiển thị:</label>
+        <select id="history-filter" onchange="renderHistoryTable()"></select>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 135px;">Ngày kỳ quay</th>
+            <th style="width: 130px;">Nguồn dữ liệu</th>
+            <th>Giải Đặc Biệt (2 số cuối)</th>
+            <th>Giải Nhất – Giải Bảy (26 bộ số còn lại, tô đậm số thuộc nhóm xác suất cao)</th>
+          </tr>
+        </thead>
+        <tbody id="history-table-body"></tbody>
+      </table>
+    </div>
+
+    <footer>
+      <span>Mô hình kết hợp: Tần suất 120 kỳ (40%) + Hồi quy khoảng trễ (35%) + Động lượng 14 kỳ (25%). Tự động lưu vĩnh viễn vào trình duyệt.</span>
+      <span id="clock-footer"></span>
+    </footer>
+  </div>
+
+  <!-- Modal nhập tay -->
+  <div class="modal-backdrop" id="manual-modal">
+    <div class="modal">
+      <h3 style="font-family: var(--font-serif); font-size: 18px;">Cập nhật thủ công 27 biến số cho 1 ngày</h3>
+      <p style="font-size: 13px; color: var(--ink-muted); margin-top: 4px;">
+        Dán chuỗi 27 số có 2 chữ số (số đầu tiên là 2 số cuối Giải ĐB).
+      </p>
+      <div style="margin-top: 10px;">
+        <label style="font-size: 12px; font-weight: 600;">Ngày dữ liệu:</label>
+        <input type="date" id="manual-date" />
+      </div>
+      <textarea id="manual-numbers" placeholder="Ví dụ: 42, 15, 89, 03, 71, 24, 56, 90, 11, 38, 64, 07, 82, 49, 95, 18, 33, 60, 77, 02, 45, 81, 29, 53, 68, 14, 99"></textarea>
+      <div style="display: flex; justify-content: flex-end; gap: 8px;">
+        <button onclick="closeManualModal()">Hủy</button>
+        <button class="primary" onclick="saveManualEntry()">Lưu vào bộ nhớ</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "xsmb_120_series_store_v1";
+    const TARGET_SOURCE_URL = "https://xoso.com.vn/xo-so-mien-bac/xsmb-p1.html";
+    const TARGET_RSS_URL = "https://xoso.com.vn/rss/xo-so-mien-bac.rss";
+
+    let selectionMode = "auto";
+    let customDateStr = "";
+    let dataset = [];
+    let currentTopSet = new Set();
+    let lastAutoTriggeredDate = "";
+
+    function pad2(n) { return String(n).padStart(2, "0"); }
+
+    function toISODate(d) {
+      return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+    }
+
+    function formatVNDate(isoStr) {
+      const [y, m, d] = isoStr.split("-").map(Number);
+      const dt = new Date(y, m - 1, d);
+      const days = ["Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
+      return `${days[dt.getDay()]}, ${pad2(d)}/${pad2(m)}/${y}`;
+    }
+
+    function addDays(isoStr, delta) {
+      const [y, m, d] = isoStr.split("-").map(Number);
+      const dt = new Date(y, m - 1, d);
+      dt.setDate(dt.getDate() + delta);
+      return toISODate(dt);
+    }
+
+    function resolveTargetDate() {
+      const now = new Date();
+      const todayISO = toISODate(now);
+      const tomorrowISO = addDays(todayISO, 1);
+      const minutesNow = now.getHours() * 60 + now.getMinutes();
+      const isAfter1830 = minutesNow >= 18 * 60 + 30;
+
+      if (selectionMode === "today") return { date: todayISO, label: "Hôm nay (Thủ công)", isAfter1830 };
+      if (selectionMode === "tomorrow") return { date: tomorrowISO, label: "Ngày mai (Thủ công)", isAfter1830 };
+      if (selectionMode === "custom" && customDateStr) return { date: customDateStr, label: "Ngày tùy chọn", isAfter1830 };
+
+      if (isAfter1830) {
+        return { date: tomorrowISO, label: "Ngày mai — Tự động chuyển sau 18:30", isAfter1830: true };
+      } else {
+        return { date: todayISO, label: "Hôm nay — Trước mốc 18:30", isAfter1830: false };
+      }
+    }
+
+    function seededNumbersForDate(isoStr) {
+      let seed = 0;
+      for (let i = 0; i < isoStr.length; i++) {
+        seed = (seed * 31 + isoStr.charCodeAt(i)) >>> 0;
+      }
+      const nums = [];
+      for (let k = 0; k < 27; k++) {
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        nums.push(pad2((seed >>> 16) % 100));
+      }
+      return nums;
+    }
+
+    function loadStore() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch (e) { return {}; }
+    }
+
+    function saveStore(map) {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(map)); } catch (e) {}
+    }
+
+    function buildSeriesDataset(anchorTargetISO) {
+      const store = loadStore();
+      const list = [];
+      const startISO = addDays(anchorTargetISO, -135);
+      for (let i = 0; i <= 140; i++) {
+        const dISO = addDays(startISO, i);
+        if (store[dISO] && Array.isArray(store[dISO].numbers) && store[dISO].numbers.length === 27) {
+          list.push({ date: dISO, numbers: store[dISO].numbers, source: store[dISO].source || "live" });
+        } else {
+          list.push({ date: dISO, numbers: seededNumbersForDate(dISO), source: "sim" });
+        }
+      }
+      dataset = list;
+    }
+
+    // Đồng bộ 3 tầng: 1. File data.json trên GitHub -> 2. RSS qua Proxy -> 3. HTML qua Proxy
+    async function syncExternalSource() {
+      const statusEl = document.getElementById("source-status");
+      const btnEl = document.getElementById("btn-sync");
+      statusEl.className = "badge";
+      statusEl.textContent = "Đang đồng bộ dữ liệu...";
+      btnEl.disabled = true;
+
+      let syncedCount = 0;
+      const store = loadStore();
+      const parser = new DOMParser();
+
+      // Tầng 1: Đọc file data.json nội bộ (nếu chạy trên GitHub Pages có GitHub Actions)
+      try {
+        const localRes = await fetch(`./data.json?t=${Date.now()}`);
+        if (localRes.ok) {
+          const jsonData = await localRes.json();
+          Object.entries(jsonData).forEach(([k, v]) => {
+            if (v && Array.isArray(v.numbers) && v.numbers.length === 27) {
+              store[k] = { numbers: v.numbers, source: "live" };
+              syncedCount++;
+            }
+          });
+        }
+      } catch (e) {}
+
+      // Tầng 2: RSS & HTML công khai từ xoso.com.vn qua CORS Proxy
+      try {
+        const proxyUrl = `https://api.allorigins.win/get?url=${encodeURIComponent(TARGET_RSS_URL)}`;
+        const res = await fetch(proxyUrl);
+        if (res.ok) {
+          const payload = await res.json();
+          const doc = parser.parseFromString(payload.contents || "", "text/xml");
+          Array.from(doc.querySelectorAll("item")).forEach((item) => {
+            const title = item.querySelector("title")?.textContent || "";
+            const desc = item.querySelector("description")?.textContent || "";
+            const dateMatch = title.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+            if (!dateMatch) return;
+            const isoDate = `${dateMatch[3]}-${pad2(dateMatch[2])}-${pad2(dateMatch[1])}`;
+            const twoDigits = (desc.match(/\b\d{2,5}\b/g) || []).map((t) => t.slice(-2));
+            if (twoDigits.length >= 27) {
+              store[isoDate] = { numbers: twoDigits.slice(0, 27), source: "live" };
+              syncedCount++;
+            }
+          });
+        }
+
+        const htmlProxy = `https://api.allorigins.win/get?url=${encodeURIComponent(TARGET_SOURCE_URL)}`;
+        const resHtml = await fetch(htmlProxy);
+        if (resHtml.ok) {
+          const htmlData = await resHtml.json();
+          const htmlDoc = parser.parseFromString(htmlData.contents || "", "text/html");
+          Array.from(htmlDoc.querySelectorAll("table")).forEach((tbl) => {
+            const dMatch = (tbl.textContent || "").match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+            if (!dMatch) return;
+            const isoDate = `${dMatch[3]}-${pad2(dMatch[2])}-${pad2(dMatch[1])}`;
+            const cells = Array.from(tbl.querySelectorAll("td, span, div"))
+              .map((el) => el.textContent.trim())
+              .filter((txt) => /^\d{2,5}$/.test(txt));
+            if (cells.length >= 27) {
+              store[isoDate] = { numbers: cells.slice(0, 27).map((s) => s.slice(-2)), source: "live" };
+              syncedCount++;
+            }
+          });
+        }
+      } catch (err) {}
+
+      if (syncedCount > 0) {
+        saveStore(store);
+        statusEl.className = "badge live-ok";
+        statusEl.textContent = `Đã cập nhật ${Object.keys(store).length} kỳ thực tế`;
+      } else {
+        const savedRealDays = Object.keys(store).length;
+        statusEl.className = "badge sim-mode";
+        statusEl.textContent = savedRealDays > 0
+          ? `Lưu trữ: ${savedRealDays} kỳ thực + mô phỏng 120 kỳ`
+          : "Chế độ mô phỏng 120 kỳ (Chờ tới 18:30)";
+      }
+
+      btnEl.disabled = false;
+      recomputeAll();
+    }
+
+    function compute120WindowStats(targetISO) {
+      const priorRecords = dataset
+        .filter((r) => r.date < targetISO)
+        .sort((a, b) => a.date.localeCompare(b.date))
+        .slice(-120);
+
+      const totalPeriods = priorRecords.length || 120;
+      const stats = [];
+
+      for (let n = 0; n < 100; n++) {
+        const numStr = pad2(n);
+        let freq120 = 0;
+        let freq14 = 0;
+        let gap = totalPeriods;
+
+        for (let idx = totalPeriods - 1; idx >= 0; idx--) {
+          const hits = priorRecords[idx].numbers.filter((x) => x === numStr).length;
+          freq120 += hits;
+          if (idx >= totalPeriods - 14) freq14 += hits;
+          if (hits > 0 && gap === totalPeriods) gap = totalPeriods - 1 - idx;
+        }
+
+        const expected120 = totalPeriods * 0.27;
+        const freqScore = Math.min(100, (freq120 / (expected120 * 1.35)) * 100);
+        const gapScore = Math.min(100, (gap / 14) * 100);
+        const momentumScore = Math.min(100, (freq14 / 6) * 100);
+
+        const composite = freqScore * 0.40 + gapScore * 0.35 + momentumScore * 0.25;
+        stats.push({ num: numStr, freq120, freq14, gap, composite });
+      }
+
+      const sumComposite = stats.reduce((acc, s) => acc + s.composite, 0) || 1;
+      stats.forEach((s) => {
+        s.probPct = ((s.composite / sumComposite) * 100 * 2.7).toFixed(2);
+      });
+
+      stats.sort((a, b) => b.composite - a.composite);
+      return { stats, priorRecords };
+    }
+
+    function recomputeAll() {
+      const targetInfo = resolveTargetDate();
+      buildSeriesDataset(targetInfo.date);
+
+      document.getElementById("target-subtitle").textContent =
+        `Kỳ mục tiêu đang tính toán: ${formatVNDate(targetInfo.date)} • ${targetInfo.label}`;
+
+      const cutoffBadge = document.getElementById("cutoff-badge");
+      cutoffBadge.textContent = targetInfo.isAfter1830
+        ? `Đã qua 18:30 → Tính xác suất cho Ngày mai (${targetInfo.date.split("-").reverse().join("/")})`
+        : `Trước 18:30 → Tính xác suất cho Hôm nay (${targetInfo.date.split("-").reverse().join("/")})`;
+
+      document.getElementById("top-section-title").textContent =
+        `Cao Nhất Cho Kỳ ${formatVNDate(targetInfo.date)}`;
+
+      document.getElementById("custom-date").value = targetInfo.date;
+
+      const { stats, priorRecords } = compute120WindowStats(targetInfo.date);
+      if (priorRecords.length > 0) {
+        const firstD = priorRecords[0].date.split("-").reverse().join("/");
+        const lastD = priorRecords[priorRecords.length - 1].date.split("-").reverse().join("/");
+        document.getElementById("window-range-label").textContent =
+          `Cửa sổ dữ liệu: ${priorRecords.length} kỳ (${firstD} – ${lastD})`;
+      }
+
+      currentTopSet = new Set(stats.slice(0, 10).map((s) => s.num));
+
+      document.getElementById("top-cards").innerHTML = stats
+        .slice(0, 6)
+        .map(
+          (item, i) => `
+          <div class="prob-card ${i === 0 ? "rank-1" : ""}">
+            <div class="rank-tag">
+              <span>${i === 0 ? "CAO NHẤT KỲ NÀY" : `HẠNG #${i + 1}`}</span>
+              <span>Trễ ${item.gap} kỳ</span>
+            </div>
+            <div class="num-hero">${item.num}</div>
+            <div class="prob-bar-bg">
+              <div class="prob-bar-fill" style="width: ${Math.min(100, item.composite).toFixed(0)}%"></div>
+            </div>
+            <div class="card-stats">
+              <span>120k: <strong>${item.freq120} lần</strong></span>
+              <span>Tỉ lệ: <strong>${item.probPct}%</strong></span>
+            </div>
+          </div>
+        `
+        )
+        .join("");
+
+      const byNum = new Map(stats.map((s) => [s.num, s]));
+      let matrixHTML = "";
+      for (let n = 0; n < 100; n++) {
+        const numStr = pad2(n);
+        const item = byNum.get(numStr);
+        const cls = currentTopSet.has(numStr)
+          ? "heat-high"
+          : item.composite >= 52
+          ? "heat-med"
+          : "heat-low";
+        matrixHTML += `
+          <div class="cell ${cls}" title="Số ${numStr}: ${item.freq120} lần / 120 kỳ, trễ ${item.gap} kỳ, tỉ lệ ${item.probPct}%">
+            <span class="c-num">${numStr}</span>
+            <span class="c-sub">${item.probPct}%</span>
+          </div>
+        `;
+      }
+      document.getElementById("heatmap-matrix").innerHTML = matrixHTML;
+
+      document.getElementById("top-table-body").innerHTML = stats
+        .slice(0, 12)
+        .map(
+          (item, idx) => `
+          <tr>
+            <td class="mono">#${idx + 1}</td>
+            <td class="mono" style="font-weight: 800; font-size: 15px;">${item.num}</td>
+            <td>${item.freq120} lần <span style="color: var(--ink-subtle); font-size: 11px;">(14k: ${item.freq14})</span></td>
+            <td>${item.gap} kỳ</td>
+            <td class="mono" style="font-weight: 700;">${item.probPct}%</td>
+          </tr>
+        `
+        )
+        .join("");
+
+      populateHistoryFilter(priorRecords);
+      renderHistoryTable();
+    }
+
+    function populateHistoryFilter(priorRecords) {
+      const sel = document.getElementById("history-filter");
+      const currentVal = sel.value;
+      const reversed = [...priorRecords].reverse();
+      sel.innerHTML =
+        `<option value="ALL">30 kỳ gần nhất (Tổng quan)</option>` +
+        reversed
+          .map(
+            (r) =>
+              `<option value="${r.date}">${formatVNDate(r.date)} (${r.source === "live" ? "Nguồn web" : r.source === "manual" ? "Nhập tay" : "Mô phỏng"})</option>`
+          )
+          .join("");
+      if (currentVal && Array.from(sel.options).some((o) => o.value === currentVal)) {
+        sel.value = currentVal;
+      }
+    }
+
+    function renderHistoryTable() {
+      const targetInfo = resolveTargetDate();
+      const filterVal = document.getElementById("history-filter").value;
+      const priorRecords = dataset
+        .filter((r) => r.date < targetInfo.date)
+        .sort((a, b) => b.date.localeCompare(a.date));
+
+      const rows =
+        filterVal && filterVal !== "ALL"
+          ? priorRecords.filter((r) => r.date === filterVal)
+          : priorRecords.slice(0, 30);
+
+      document.getElementById("history-table-body").innerHTML = rows
+        .map((r) => {
+          const dbNum = r.numbers[0];
+          const restNums = r.numbers.slice(1);
+          const sourceLabel =
+            r.source === "live"
+              ? `<span class="badge live-ok">Nguồn web</span>`
+              : r.source === "manual"
+              ? `<span class="badge auto-tomorrow">Nhập tay</span>`
+              : `<span class="badge">Mô phỏng</span>`;
+
+          return `
+            <tr>
+              <td style="font-weight: 600;">${r.date.split("-").reverse().join("/")}</td>
+              <td>${sourceLabel}</td>
+              <td>
+                <span class="pill-num ${currentTopSet.has(dbNum) ? "is-top" : ""}" style="font-size: 14px; padding: 3px 9px;">
+                  ĐB: ${dbNum}
+                </span>
+              </td>
+              <td>
+                ${restNums
+                  .map(
+                    (num) =>
+                      `<span class="pill-num ${currentTopSet.has(num) ? "is-top" : ""}">${num}</span>`
+                  )
+                  .join("")}
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    function setMode(mode) {
+      selectionMode = mode;
+      ["btn-auto", "btn-today", "btn-tomorrow"].forEach((id) =>
+        document.getElementById(id).classList.remove("active-pill")
+      );
+      if (mode === "auto") document.getElementById("btn-auto").classList.add("active-pill");
+      if (mode === "today") document.getElementById("btn-today").classList.add("active-pill");
+      if (mode === "tomorrow") document.getElementById("btn-tomorrow").classList.add("active-pill");
+      recomputeAll();
+    }
+
+    function setCustomDate(val) {
+      if (!val) return;
+      customDateStr = val;
+      setMode("custom");
+    }
+
+    function openManualModal() {
+      document.getElementById("manual-date").value = toISODate(new Date());
+      document.getElementById("manual-modal").classList.add("open");
+    }
+
+    function closeManualModal() {
+      document.getElementById("manual-modal").classList.remove("open");
+    }
+
+    function saveManualEntry() {
+      const d = document.getElementById("manual-date").value;
+      const raw = document.getElementById("manual-numbers").value;
+      const tokens = (raw.match(/\d{2}/g) || []).slice(0, 27);
+      if (!d || tokens.length < 27) {
+        alert("Vui lòng chọn ngày và nhập đủ 27 số có 2 chữ số.");
+        return;
+      }
+      const store = loadStore();
+      store[d] = { numbers: tokens, source: "manual" };
+      saveStore(store);
+      closeManualModal();
+      recomputeAll();
+    }
+
+    // Xuất toàn bộ dữ liệu đã lưu ra file data.json
+    function exportJSONBackup() {
+      const store = loadStore();
+      const blob = new Blob([JSON.stringify(store, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "data.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // Bộ hẹn giờ tự động chạy đúng 18:32 hàng ngày & cập nhật đồng hồ đếm ngược
+    function tickClockAndScheduler() {
+      const now = new Date();
+      const todayISO = toISODate(now);
+      const h = now.getHours();
+      const m = now.getMinutes();
+      const s = now.getSeconds();
+
+      document.getElementById("clock-footer").textContent =
+        `Giờ hệ thống: ${pad2(h)}:${pad2(m)}:${pad2(s)} • ${todayISO}`;
+
+      // Tính thời gian đếm ngược tới 18:32 tiếp theo
+      const nextRun = new Date(now);
+      nextRun.setHours(18, 32, 0, 0);
+      if (now >= nextRun) {
+        nextRun.setDate(nextRun.getDate() + 1);
+      }
+      const diffSec = Math.floor((nextRun - now) / 1000);
+      const remH = Math.floor(diffSec / 3600);
+      const remM = Math.floor((diffSec % 3600) / 60);
+      document.getElementById("auto-timer-badge").textContent =
+        `Tự cập nhật sau: ${remH}g ${pad2(remM)}p (lúc 18:32)`;
+
+      // Tự động kích hoạt đồng bộ đúng 18:32 hàng ngày (mỗi ngày 1 lần)
+      if (h === 18 && m === 32 && lastAutoTriggeredDate !== todayISO) {
+        lastAutoTriggeredDate = todayISO;
+        syncExternalSource();
+      }
+    }
+
+    tickClockAndScheduler();
+    setInterval(tickClockAndScheduler, 1000);
+    recomputeAll();
+    syncExternalSource();
+  </script>
+</body>
+</html>
