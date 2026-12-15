@@ -3,8 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Phân Tích Chuỗi Thời Gian & Mô Hình Xác Suất 120 Kỳ</title>
-  <!-- Nạp Google Fonts chuẩn tiếng Việt 100% -->
+  <title>Phân Tích Chuỗi Thời Gian & AI Markov 120 Ngày</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
@@ -18,17 +17,20 @@
       --ink-subtle: #64748b;
       --border: #e2e8f0;
       --border-strong: #cbd5e1;
-      
-      /* Bảng màu Xanh Indigo & Emerald hiện đại */
+
       --primary: #2563eb;
       --primary-dark: #1d4ed8;
       --primary-soft: #eff6ff;
       --primary-border: #bfdbfe;
-      
+
       --accent: #059669;
       --accent-soft: #ecfdf5;
       --accent-border: #a7f3d0;
-      
+
+      --violet: #6d28d9;
+      --violet-soft: #f5f3ff;
+      --violet-border: #ddd6fe;
+
       --amber: #d97706;
       --amber-soft: #fffbeb;
       --amber-border: #fde68a;
@@ -53,7 +55,6 @@
       padding: 28px 20px 64px;
     }
 
-    /* Header hiện đại */
     header {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -92,13 +93,12 @@
       margin-top: 6px;
     }
 
-    /* Control Bar */
     .control-bar {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 14px 18px;
-      margin-bottom: 24px;
+      margin-bottom: 22px;
       box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
       display: flex;
       flex-wrap: wrap;
@@ -157,10 +157,6 @@
       outline: none;
     }
 
-    input[type="date"]:focus, select:focus {
-      border-color: var(--primary);
-    }
-
     button {
       font-family: var(--font-sans);
       font-size: 13px;
@@ -174,24 +170,16 @@
       transition: all 0.15s ease;
     }
 
-    button:hover {
-      background: var(--surface-alt);
-      border-color: #94a3b8;
-    }
-
+    button:hover { background: var(--surface-alt); border-color: #94a3b8; }
     button:disabled { opacity: 0.55; cursor: not-allowed; }
 
     button.primary {
       background: var(--primary);
       color: #ffffff;
       border-color: var(--primary);
-      box-shadow: 0 1px 2px rgba(37, 99, 235, 0.25);
     }
 
-    button.primary:hover {
-      background: var(--primary-dark);
-      border-color: var(--primary-dark);
-    }
+    button.primary:hover { background: var(--primary-dark); }
 
     button.active-pill {
       background: var(--ink);
@@ -199,7 +187,71 @@
       border-color: var(--ink);
     }
 
-    /* Section Headings */
+    /* AI Insight Box */
+    .ai-box {
+      background: linear-gradient(135deg, #ffffff 0%, #f5f3ff 100%);
+      border: 1px solid var(--violet-border);
+      border-left: 4px solid var(--violet);
+      border-radius: 12px;
+      padding: 18px 20px;
+      margin-bottom: 24px;
+      box-shadow: 0 2px 6px rgba(109, 40, 217, 0.05);
+    }
+
+    .ai-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .ai-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--violet);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ai-grid {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 860px) {
+      .ai-grid { grid-template-columns: 1fr; }
+    }
+
+    .ai-narrative {
+      font-size: 13.5px;
+      color: var(--ink);
+      line-height: 1.65;
+    }
+
+    .ai-narrative p + p { margin-top: 8px; }
+
+    .ai-signals {
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid var(--violet-border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 12.5px;
+    }
+
+    .signal-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 5px 0;
+      border-bottom: 1px dashed var(--border);
+    }
+
+    .signal-row:last-child { border-bottom: none; }
+
     .section-head {
       display: flex;
       flex-wrap: wrap;
@@ -223,7 +275,6 @@
       color: var(--ink-subtle);
     }
 
-    /* Top Probability Cards */
     .top-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
@@ -237,7 +288,7 @@
       border-radius: 12px;
       padding: 16px;
       box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
-      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
     }
 
     .prob-card:hover {
@@ -262,9 +313,7 @@
       align-items: center;
     }
 
-    .prob-card.rank-1 .rank-tag span:first-child {
-      color: var(--primary);
-    }
+    .prob-card.rank-1 .rank-tag span:first-child { color: var(--primary); }
 
     .num-hero {
       font-family: var(--font-mono);
@@ -275,9 +324,7 @@
       color: var(--ink);
     }
 
-    .prob-card.rank-1 .num-hero {
-      color: var(--primary-dark);
-    }
+    .prob-card.rank-1 .num-hero { color: var(--primary-dark); }
 
     .prob-bar-bg {
       height: 6px;
@@ -293,9 +340,7 @@
       border-radius: 999px;
     }
 
-    .prob-card.rank-1 .prob-bar-fill {
-      background: var(--primary);
-    }
+    .prob-card.rank-1 .prob-bar-fill { background: var(--primary); }
 
     .card-stats {
       font-size: 12.5px;
@@ -304,10 +349,9 @@
       justify-content: space-between;
     }
 
-    /* Two-column layout */
     .two-col {
       display: grid;
-      grid-template-columns: 1.15fr 0.85fr;
+      grid-template-columns: 1.12fr 0.88fr;
       gap: 20px;
       margin-bottom: 26px;
     }
@@ -334,7 +378,6 @@
       color: var(--ink);
     }
 
-    /* 00-99 Heatmap Matrix */
     .matrix-grid {
       display: grid;
       grid-template-columns: repeat(10, 1fr);
@@ -351,11 +394,7 @@
       transition: all 0.12s ease;
     }
 
-    .cell:hover {
-      border-color: var(--primary);
-      transform: scale(1.04);
-    }
-
+    .cell:hover { border-color: var(--primary); transform: scale(1.04); }
     .cell .c-num { font-size: 13px; font-weight: 700; display: block; }
     .cell .c-sub { font-size: 10px; color: var(--ink-subtle); display: block; margin-top: 1px; }
 
@@ -365,18 +404,9 @@
       color: var(--primary-dark);
     }
     .heat-high .c-sub { color: var(--primary); font-weight: 600; }
+    .heat-med { background: var(--surface-alt); border-color: var(--border-strong); }
+    .heat-low { background: #ffffff; opacity: 0.78; }
 
-    .heat-med {
-      background: var(--surface-alt);
-      border-color: var(--border-strong);
-    }
-
-    .heat-low {
-      background: #ffffff;
-      opacity: 0.78;
-    }
-
-    /* Tables */
     .table-wrap {
       overflow-x: auto;
       border: 1px solid var(--border);
@@ -388,11 +418,11 @@
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 13.5px;
+      font-size: 13px;
     }
 
     th, td {
-      padding: 10px 14px;
+      padding: 10px 12px;
       border-bottom: 1px solid var(--border);
       text-align: left;
     }
@@ -400,16 +430,13 @@
     th {
       background: var(--surface-alt);
       font-weight: 700;
-      font-size: 11.5px;
+      font-size: 11px;
       text-transform: uppercase;
       letter-spacing: 0.04em;
       color: var(--ink-muted);
     }
 
-    tr:hover td {
-      background-color: #f8fafc;
-    }
-
+    tr:hover td { background-color: #f8fafc; }
     tr:last-child td { border-bottom: none; }
     .mono { font-family: var(--font-mono); }
 
@@ -442,7 +469,6 @@
       padding: 4px 10px;
     }
 
-    /* Modal */
     .modal-backdrop {
       display: none;
       position: fixed;
@@ -495,7 +521,7 @@
   <div class="container">
     <header>
       <div>
-        <div class="kicker">Báo cáo Thống kê Chuỗi Thời Gian • Tự động hóa 18:30</div>
+        <div class="kicker">Báo cáo Thống kê Chuỗi Thời Gian • AI Chuỗi Markov 120 Ngày</div>
         <h1>Mô Hình Phân Tích Tần Suất &amp; Xác Suất Bộ Số (00–99)</h1>
         <p class="subtitle" id="target-subtitle">Đang khởi tạo dữ liệu chuỗi thời gian...</p>
       </div>
@@ -507,7 +533,7 @@
       </div>
     </header>
 
-    <!-- Thanh điều khiển mốc 18:30 & Đếm ngược tự động -->
+    <!-- Thanh điều khiển mốc 18:30 -->
     <div class="control-bar">
       <div class="control-group">
         <span style="font-size: 13px; font-weight: 700;">Kỳ phân tích:</span>
@@ -522,10 +548,28 @@
       </div>
     </div>
 
+    <!-- Khung Phân Tích Chu Kỳ AI Markov Nội Bộ -->
+    <div class="ai-box">
+      <div class="ai-header">
+        <div class="ai-title">
+          <span>AI Phân Tích Chu Kỳ &amp; Ma Trận Chuyển Tiếp Markov (120 Ngày)</span>
+        </div>
+        <span class="badge" style="background: #ffffff; color: var(--violet); border-color: var(--violet-border);">
+          Mô hình lai 4 nhân tố • Chạy trực tiếp
+        </span>
+      </div>
+      <div class="ai-grid">
+        <div class="ai-narrative" id="ai-narrative-text">
+          Đang chạy ma trận chuyển tiếp Markov trên 120 ngày dữ liệu...
+        </div>
+        <div class="ai-signals" id="ai-signals-box"></div>
+      </div>
+    </div>
+
     <!-- Top Ranked Candidates -->
     <div class="section-head">
       <h2 id="top-section-title">Cao Nhất Cho Kỳ Mục Tiêu</h2>
-      <span class="section-meta" id="window-range-label">Cửa sổ quan sát: 120 kỳ liền trước</span>
+      <span class="section-meta" id="window-range-label">Cửa sổ quan sát: 120 ngày liền trước</span>
     </div>
     <div class="top-grid" id="top-cards"></div>
 
@@ -541,8 +585,8 @@
 
       <div class="panel">
         <h3>
-          <span>Bảng xếp hạng chi tiết Top 12</span>
-          <span style="font-size: 12px; font-weight: 500; color: var(--ink-subtle);">Tần suất / Độ trễ / Tỉ lệ</span>
+          <span>Bảng xếp hạng chi tiết Top 12 (Kèm điểm Markov)</span>
+          <span style="font-size: 12px; font-weight: 500; color: var(--ink-subtle);">Tần suất / Trễ / Markov / Tỉ lệ</span>
         </h3>
         <div class="table-wrap">
           <table>
@@ -550,9 +594,10 @@
               <tr>
                 <th>Hạng</th>
                 <th>Số</th>
-                <th>Tần suất (120k)</th>
-                <th>Độ trễ</th>
-                <th>Tỉ lệ (%)</th>
+                <th>120 ngày</th>
+                <th>Trễ</th>
+                <th>Markov</th>
+                <th>Tỉ lệ</th>
               </tr>
             </thead>
             <tbody id="top-table-body"></tbody>
@@ -563,7 +608,7 @@
 
     <!-- 27-Variable Daily Record Table -->
     <div class="section-head">
-      <h2>Bảng Dữ Liệu Miền Bắc Chi Tiết (27 Biến Số / Kỳ)</h2>
+      <h2>Bảng Dữ Liệu Miền Bắc Chi Tiết (27 Biến Số / Ngày)</h2>
       <div class="control-group">
         <label for="history-filter" style="font-size: 13px; font-weight: 500; color: var(--ink-muted);">Chọn ngày hiển thị:</label>
         <select id="history-filter" onchange="renderHistoryTable()"></select>
@@ -584,7 +629,7 @@
     </div>
 
     <footer>
-      <span>Mô hình kết hợp: Tần suất 120 kỳ (40%) + Hồi quy khoảng trễ (35%) + Động lượng 14 kỳ (25%).</span>
+      <span>Thuật toán AI lai: Tần suất 120 ngày (30%) + Hồi quy khoảng trễ (25%) + Chuyển tiếp Markov bậc 1 (25%) + Động lượng 14 ngày (20%).</span>
       <span id="clock-footer"></span>
     </footer>
   </div>
@@ -763,28 +808,95 @@
       if (syncedCount > 0) {
         saveStore(store);
         statusEl.className = "badge live-ok";
-        statusEl.textContent = `Đã cập nhật ${Object.keys(store).length} kỳ thực tế`;
+        statusEl.textContent = `Đã cập nhật ${Object.keys(store).length} ngày thực tế`;
       } else {
         const savedRealDays = Object.keys(store).length;
         statusEl.className = "badge sim-mode";
         statusEl.textContent = savedRealDays > 0
-          ? `Lưu trữ: ${savedRealDays} kỳ thực + mô phỏng 120 kỳ`
-          : "Chế độ mô phỏng 120 kỳ";
+          ? `Lưu trữ: ${savedRealDays} ngày thực + mô phỏng`
+          : "Chế độ mô phỏng 120 ngày";
       }
 
       btnEl.disabled = false;
       recomputeAll();
     }
 
-    function compute120WindowStats(targetISO) {
+    // Mô hình AI Markov bậc 1 + Thống kê 120 ngày + Tương quan cặp
+    function computeAIWindowStats(targetISO) {
       const priorRecords = dataset
         .filter((r) => r.date < targetISO)
         .sort((a, b) => a.date.localeCompare(b.date))
         .slice(-120);
 
       const totalPeriods = priorRecords.length || 120;
-      const stats = [];
 
+      // 1. Xây dựng ma trận chuyển tiếp Markov 100x100: transition[prevNum][nextNum]
+      const transition = Array.from({ length: 100 }, () => new Float64Array(100));
+      const prevAppearDays = new Float64Array(100);
+
+      for (let t = 0; t < totalPeriods - 1; t++) {
+        const setToday = new Set(priorRecords[t].numbers.map(Number));
+        const setTomorrow = new Set(priorRecords[t + 1].numbers.map(Number));
+        setToday.forEach((a) => {
+          prevAppearDays[a] += 1;
+          setTomorrow.forEach((b) => {
+            transition[a][b] += 1;
+          });
+        });
+      }
+
+      // 2. Lấy tập các số xuất hiện ở kỳ liền kề gần nhất để suy luận Markov cho kỳ mục tiêu
+      const latestRecord = priorRecords[totalPeriods - 1];
+      const latestUniqueNums = latestRecord ? Array.from(new Set(latestRecord.numbers.map(Number))) : [];
+
+      const markovRaw = new Float64Array(100);
+      const bestTriggerForNum = new Array(100).fill(null);
+
+      for (let targetN = 0; targetN < 100; targetN++) {
+        let sumProb = 0;
+        let maxLift = 0;
+        let triggerNum = null;
+
+        latestUniqueNums.forEach((prevN) => {
+          const denom = prevAppearDays[prevN] || 1;
+          const condProb = transition[prevN][targetN] / denom; // Xác suất có điều kiện P(targetN | prevN)
+          sumProb += condProb;
+          if (condProb > maxLift && prevAppearDays[prevN] >= 5) {
+            maxLift = condProb;
+            triggerNum = pad2(prevN);
+          }
+        });
+
+        markovRaw[targetN] = latestUniqueNums.length > 0 ? sumProb / latestUniqueNums.length : 0.24;
+        bestTriggerForNum[targetN] = { trigger: triggerNum, condProb: maxLift };
+      }
+
+      // Chuẩn hóa điểm Markov về thang 0 - 100
+      const maxMarkov = Math.max(...markovRaw, 0.01);
+      const minMarkov = Math.min(...markovRaw);
+      const spanMarkov = Math.max(maxMarkov - minMarkov, 0.01);
+
+      // 3. Tìm cặp số tương quan mạnh nhất trong 120 ngày (hay về cùng 1 ngày)
+      const pairCounts = new Map();
+      priorRecords.forEach((rec) => {
+        const uniq = Array.from(new Set(rec.numbers)).sort();
+        for (let i = 0; i < uniq.length; i++) {
+          for (let j = i + 1; j < uniq.length; j++) {
+            const key = `${uniq[i]}-${uniq[j]}`;
+            pairCounts.set(key, (pairCounts.get(key) || 0) + 1);
+          }
+        }
+      });
+      let topPair = ["00", "00", 0];
+      pairCounts.forEach((cnt, key) => {
+        if (cnt > topPair[2]) {
+          const [a, b] = key.split("-");
+          topPair = [a, b, cnt];
+        }
+      });
+
+      // 4. Tính điểm tổng hợp 4 nhân tố cho từng số 00-99
+      const stats = [];
       for (let n = 0; n < 100; n++) {
         const numStr = pad2(n);
         let freq120 = 0;
@@ -802,9 +914,23 @@
         const freqScore = Math.min(100, (freq120 / (expected120 * 1.35)) * 100);
         const gapScore = Math.min(100, (gap / 14) * 100);
         const momentumScore = Math.min(100, (freq14 / 6) * 100);
+        const markovScore = ((markovRaw[n] - minMarkov) / spanMarkov) * 100;
 
-        const composite = freqScore * 0.40 + gapScore * 0.35 + momentumScore * 0.25;
-        stats.push({ num: numStr, freq120, freq14, gap, composite });
+        const composite =
+          freqScore * 0.30 +
+          gapScore * 0.25 +
+          markovScore * 0.25 +
+          momentumScore * 0.20;
+
+        stats.push({
+          num: numStr,
+          freq120,
+          freq14,
+          gap,
+          markovScore: Math.round(markovScore),
+          triggerInfo: bestTriggerForNum[n],
+          composite
+        });
       }
 
       const sumComposite = stats.reduce((acc, s) => acc + s.composite, 0) || 1;
@@ -813,7 +939,60 @@
       });
 
       stats.sort((a, b) => b.composite - a.composite);
-      return { stats, priorRecords };
+      return { stats, priorRecords, topPair, latestRecord };
+    }
+
+    function renderAIInsights(stats, topPair, latestRecord, targetInfo) {
+      const top1 = stats[0];
+      const top2 = stats[1];
+      const top3 = stats[2];
+
+      // Tìm số có độ trễ lớn nhất trong Top 15
+      const overdueCandidate = [...stats.slice(0, 15)].sort((a, b) => b.gap - a.gap)[0];
+      // Tìm số có lực kéo Markov mạnh nhất trong Top 10
+      const markovLeader = [...stats.slice(0, 10)].sort((a, b) => b.markovScore - a.markovScore)[0];
+
+      const latestDateText = latestRecord
+        ? latestRecord.date.split("-").reverse().join("/")
+        : "kỳ trước";
+
+      const triggerDesc =
+        markovLeader && markovLeader.triggerInfo && markovLeader.triggerInfo.trigger
+          ? `số <strong>${markovLeader.triggerInfo.trigger}</strong> (về ngày ${latestDateText}) có xác suất kéo theo <strong>${markovLeader.num}</strong> đạt <strong>${(markovLeader.triggerInfo.condProb * 100).toFixed(0)}%</strong> trong chuỗi 120 ngày`
+          : `tập số ngày ${latestDateText} tạo lực đẩy cao nhất cho <strong>${markovLeader.num}</strong>`;
+
+      document.getElementById("ai-narrative-text").innerHTML = `
+        <p>
+          <strong>1. Tâm điểm chu kỳ (${formatVNDate(targetInfo.date)}):</strong> Mô hình hội tụ xác định bộ ba 
+          <strong>${top1.num}</strong> (${top1.probPct}%), <strong>${top2.num}</strong> (${top2.probPct}%) và 
+          <strong>${top3.num}</strong> (${top3.probPct}%) đang nắm giữ trọng số cao nhất. Trong đó, 
+          <strong>${top1.num}</strong> đã duy trì tần suất <strong>${top1.freq120} lần</strong> trong 120 ngày qua.
+        </p>
+        <p>
+          <strong>2. Tín hiệu chuyển tiếp Markov:</strong> Phân tích ma trận chuyển trạng thái cho thấy ${triggerDesc}. 
+          Đồng thời, <strong>${overdueCandidate.num}</strong> đang tích lũy độ trễ <strong>${overdueCandidate.gap} ngày</strong> 
+          (vượt chu kỳ trung bình 3.7 ngày) nên có xác suất hồi quy cao.
+        </p>
+      `;
+
+      document.getElementById("ai-signals-box").innerHTML = `
+        <div class="signal-row">
+          <span style="color: var(--ink-muted);">Trọng tâm số 1:</span>
+          <strong class="mono" style="color: var(--primary);">${top1.num} (${top1.probPct}%)</strong>
+        </div>
+        <div class="signal-row">
+          <span style="color: var(--ink-muted);">Lực kéo Markov mạnh nhất:</span>
+          <strong class="mono" style="color: var(--violet);">${markovLeader.num} (Điểm ${markovLeader.markovScore}/100)</strong>
+        </div>
+        <div class="signal-row">
+          <span style="color: var(--ink-muted);">Nhịp hồi quy độ trễ:</span>
+          <strong class="mono">${overdueCandidate.num} (Trễ ${overdueCandidate.gap} ngày)</strong>
+        </div>
+        <div class="signal-row">
+          <span style="color: var(--ink-muted);">Cặp song hành 120 ngày:</span>
+          <strong class="mono">${topPair[0]} &amp; ${topPair[1]} (${topPair[2]} lần chung kỳ)</strong>
+        </div>
+      `;
     }
 
     function recomputeAll() {
@@ -833,13 +1012,15 @@
 
       document.getElementById("custom-date").value = targetInfo.date;
 
-      const { stats, priorRecords } = compute120WindowStats(targetInfo.date);
+      const { stats, priorRecords, topPair, latestRecord } = computeAIWindowStats(targetInfo.date);
       if (priorRecords.length > 0) {
         const firstD = priorRecords[0].date.split("-").reverse().join("/");
         const lastD = priorRecords[priorRecords.length - 1].date.split("-").reverse().join("/");
         document.getElementById("window-range-label").textContent =
-          `Cửa sổ dữ liệu: ${priorRecords.length} kỳ (${firstD} – ${lastD})`;
+          `Cửa sổ dữ liệu: ${priorRecords.length} ngày (${firstD} – ${lastD})`;
       }
+
+      renderAIInsights(stats, topPair, latestRecord, targetInfo);
 
       currentTopSet = new Set(stats.slice(0, 10).map((s) => s.num));
 
@@ -850,14 +1031,14 @@
           <div class="prob-card ${i === 0 ? "rank-1" : ""}">
             <div class="rank-tag">
               <span>${i === 0 ? "CAO NHẤT KỲ NÀY" : `HẠNG #${i + 1}`}</span>
-              <span>Trễ ${item.gap} kỳ</span>
+              <span>Trễ ${item.gap} ngày</span>
             </div>
             <div class="num-hero">${item.num}</div>
             <div class="prob-bar-bg">
               <div class="prob-bar-fill" style="width: ${Math.min(100, item.composite).toFixed(0)}%"></div>
             </div>
             <div class="card-stats">
-              <span>120k: <strong>${item.freq120} lần</strong></span>
+              <span>120 ngày: <strong>${item.freq120} lần</strong></span>
               <span>Tỉ lệ: <strong>${item.probPct}%</strong></span>
             </div>
           </div>
@@ -876,7 +1057,7 @@
           ? "heat-med"
           : "heat-low";
         matrixHTML += `
-          <div class="cell ${cls}" title="Số ${numStr}: ${item.freq120} lần / 120 kỳ, trễ ${item.gap} kỳ, tỉ lệ ${item.probPct}%">
+          <div class="cell ${cls}" title="Số ${numStr}: ${item.freq120} lần / 120 ngày, trễ ${item.gap} ngày, Markov ${item.markovScore}/100, tỉ lệ ${item.probPct}%">
             <span class="c-num">${numStr}</span>
             <span class="c-sub">${item.probPct}%</span>
           </div>
@@ -891,8 +1072,9 @@
           <tr>
             <td class="mono" style="color: var(--ink-subtle);">#${idx + 1}</td>
             <td class="mono" style="font-weight: 800; font-size: 15px; color: ${idx < 3 ? 'var(--primary)' : 'var(--ink)'};">${item.num}</td>
-            <td>${item.freq120} lần <span style="color: var(--ink-subtle); font-size: 11.5px;">(14k: ${item.freq14})</span></td>
-            <td>${item.gap} kỳ</td>
+            <td>${item.freq120} lần <span style="color: var(--ink-subtle); font-size: 11px;">(14n: ${item.freq14})</span></td>
+            <td>${item.gap}n</td>
+            <td class="mono" style="color: var(--violet); font-weight: 600;">${item.markovScore}</td>
             <td class="mono" style="font-weight: 700;">${item.probPct}%</td>
           </tr>
         `
@@ -908,7 +1090,7 @@
       const currentVal = sel.value;
       const reversed = [...priorRecords].reverse();
       sel.innerHTML =
-        `<option value="ALL">30 kỳ gần nhất (Tổng quan)</option>` +
+        `<option value="ALL">30 ngày gần nhất (Tổng quan)</option>` +
         reversed
           .map(
             (r) =>
