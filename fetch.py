@@ -2,16 +2,12 @@ import json
 import re
 import time
 import urllib.request
+from datetime import datetime, timedelta, timezone
 
 EXPECTED_LENGTHS = [
-    5,                      # ĐB (1)
-    5,                      # G1 (1)
-    5, 5,                   # G2 (2)
-    5, 5, 5, 5, 5, 5,       # G3 (6)
-    4, 4, 4, 4,             # G4 (4)
-    4, 4, 4, 4, 4, 4,       # G5 (6)
-    3, 3, 3,                # G6 (3)
-    2, 2, 2, 2              # G7 (4)
+    5, 5, 5, 5, 5, 5, 5, 5, 5, 5,
+    4, 4, 4, 4, 4, 4, 4, 4, 4, 4,
+    3, 3, 3, 2, 2, 2, 2
 ]
 
 def fetch_clean_text(target_url):
@@ -45,7 +41,6 @@ def parse_page(text, store):
         if not (1 <= day <= 31 and 1 <= month <= 12):
             continue
         iso = f"{year}-{month:02d}-{day:02d}"
-
         body = part[m_date.end():][:2400]
         tokens = re.findall(r"(?<!\d)\d{2,5}(?!\d)", body)
         prizes_27 = match_27_prizes(tokens)
@@ -62,39 +57,41 @@ def main():
     except Exception:
         store = {}
 
-    # Ưu tiên các trang tổng hợp nhiều kỳ (30, 60, 90, 100 ngày) + các trang lịch sử
-    urls = [
-        "https://xoso.com.vn/xo-so-mien-bac/xsmb-p1.html",
-        "https://xoso.com.vn/xo-so-mien-bac/xsmb-30-ngay.html",
-        "https://xoso.com.vn/xo-so-mien-bac/xsmb-60-ngay.html",
-        "https://xoso.com.vn/xo-so-mien-bac/xsmb-90-ngay.html",
-        "https://xoso.com.vn/xo-so-mien-bac/xsmb-100-ngay.html",
-        "https://xosodaiphat.com/xsmb-30-ngay.html"
-    ]
+    tz_vn = timezone(timedelta(hours=7))
+    today = datetime.now(tz_vn).date()
 
-    # Nếu chưa đủ 120 ngày, quét thêm các trang phân trang p2..p18 với độ trễ an toàn
-    for p in range(2, 19):
-        urls.append(f"https://xoso.com.vn/xo-so-mien-bac/xsmb-p{p}.html")
+    # Bước 1: Quét trang 30 ngày gần nhất trước
+    try:
+        txt30 = fetch_clean_text("https://xoso.com.vn/xo-so-mien-bac/xsmb-30-ngay.html")
+        parse_page(txt30, store)
+    except Exception as e:
+        print("30-day page error:", e)
 
-    for url in urls:
+    # Bước 2: Lùi dần về 125 ngày trước, ngày nào còn thiếu thì tải trực tiếp trang của ngày đó
+    for offset in range(0, 126):
         if len(store) >= 122:
             break
+        target_d = today - timedelta(days=offset)
+        iso_key = target_d.strftime("%Y-%m-%d")
+        if iso_key in store:
+            continue
+
+        d_url = f"https://xoso.com.vn/xsmb-{target_d.day:02d}-{target_d.month:02d}-{target_d.year}.html"
         try:
-            print(f"[{len(store)}/120] Fetching:", url)
-            txt = fetch_clean_text(url)
-            new_days = parse_page(txt, store)
-            print(f"-> Added {new_days} new days (Total: {len(store)})")
-            # Nghỉ 4 giây để tránh bị giới hạn tốc độ từ r.jina.ai
-            time.sleep(4)
+            print(f"[{len(store)}/122] Fetching missing day {iso_key}...")
+            txt = fetch_clean_text(d_url)
+            added = parse_page(txt, store)
+            print(f"-> Added {added} day(s)")
+            time.sleep(3.5)
         except Exception as e:
-            print(f"-> Skipped {url}: {e}")
-            time.sleep(5)
+            print(f"-> Failed {iso_key}: {e}")
+            time.sleep(4)
 
     sorted_store = dict(sorted(store.items(), key=lambda x: x[0], reverse=True))
     with open("data.json", "w", encoding="utf-8") as f:
         json.dump(sorted_store, f, ensure_ascii=False, indent=2)
 
-    print(f"Finished! Total valid days saved in data.json: {len(sorted_store)}")
+    print(f"Done! Total saved days: {len(sorted_store)}")
 
 if __name__ == "__main__":
     main()
