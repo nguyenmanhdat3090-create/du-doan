@@ -1,7 +1,6 @@
 name: Auto Update Series 18h35
 on:
   schedule:
-    # 11:35 UTC = 18:35 giờ Việt Nam (UTC+7) hàng ngày
     - cron: '35 11 * * *'
   workflow_dispatch:
 
@@ -13,39 +12,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Fetch latest 27 values and append to data.json
-        run: |
-          python3 -c '
-          import json, re, urllib.request
-          from datetime import datetime, timedelta, timezone
-
-          tz_vn = timezone(timedelta(hours=7))
-          today_str = datetime.now(tz_vn).strftime("%Y-%m-%d")
-
-          try:
-              with open("data.json", "r", encoding="utf-8") as f:
-                  store = json.load(f)
-          except Exception:
-              store = {}
-
-          req = urllib.request.Request(
-              "https://xoso.com.vn/rss/xo-so-mien-bac.rss",
-              headers={"User-Agent": "Mozilla/5.0"}
-          )
-          xml = urllib.request.urlopen(req, timeout=20).read().decode("utf-8", errors="ignore")
-          items = re.findall(r"<item>(.*?)</item>", xml, re.S)
-          for it in items:
-              m_date = re.search(r"(\d{1,2})/(\d{1,2})/(\d{4})", it)
-              m_desc = re.search(r"<description>(.*?)</description>", it, re.S)
-              if m_date and m_desc:
-                  iso = f"{m_date.group(3)}-{int(m_date.group(2)):02d}-{int(m_date.group(1)):02d}"
-                  nums = [x[-2:] for x in re.findall(r"\b\d{2,5}\b", m_desc.group(1))]
-                  if len(nums) >= 27:
-                      store[iso] = {"numbers": nums[:27], "source": "live"}
-
-          with open("data.json", "w", encoding="utf-8") as f:
-              json.dump(store, f, ensure_ascii=False, indent=2)
-          '
+      - name: Run fetch.py
+        run: python3 fetch.py
       - name: Commit data.json
         run: |
           git config user.name "github-actions[bot]"
