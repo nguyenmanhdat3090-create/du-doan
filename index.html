@@ -1077,7 +1077,7 @@ ${recent7Text}
 - Cặp số hay xuất hiện cùng ngày nhất trong 120 ngày: ${snap.topPair[0]} và ${snap.topPair[1]} (${snap.topPair[2]} lần).
 - Số có độ trễ cao nhất trong nhóm ưu tiên: ${snap.overdueCandidate.num} (trễ ${snap.overdueCandidate.gap} ngày).
 
-Yêu cầu trình bày ngắn gọn, súc tích bằng tiếng Việt thành 3 gạch đầu dòng:
+Yêu cầu trả lời trực tiếp vào 3 gạch đầu dòng, KHÔNG viết câu mở đầu hay lời chào:
 - Đánh giá nhịp độ và sự phân bổ của 7 ngày gần nhất (có lệch về đầu/đuôi nào không).
 - Phân tích 3 bộ số sáng giá nhất cho kỳ ${snap.targetDate} dựa trên sự giao thoa giữa tần suất, độ trễ và lực kéo Markov.
 - Đề xuất 1 cặp số song hành đáng chú ý nhất kèm lưu ý quản trị rủi ro xác suất.`;
@@ -1090,7 +1090,7 @@ Yêu cầu trình bày ngắn gọn, súc tích bằng tiếng Việt thành 3 g
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               contents: [{ parts: [{ text: prompt }] }],
-              generationConfig: { temperature: 0.4, maxOutputTokens: 800 }
+              generationConfig: { temperature: 0.4, maxOutputTokens: 4096 }
             })
           }
         );
