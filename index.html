@@ -4,25 +4,37 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Phân Tích Chuỗi Thời Gian & Mô Hình Xác Suất 120 Kỳ</title>
+  <!-- Nạp Google Fonts chuẩn tiếng Việt 100% -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #faf9f6;
+      --bg: #f1f5f9;
       --surface: #ffffff;
-      --surface-alt: #f3f1ec;
-      --ink: #18181b;
-      --ink-muted: #52525b;
-      --ink-subtle: #71717a;
-      --border: #e4e4e7;
-      --border-strong: #d4d4d8;
-      --accent: #0f172a;
-      --accent-soft: #e2e8f0;
-      --highlight: #b45309;
-      --highlight-bg: #fef3c7;
-      --success: #15803d;
-      --success-bg: #dcfce7;
-      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      --font-serif: Georgia, "Times New Roman", Times, serif;
-      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --surface-alt: #f8fafc;
+      --ink: #0f172a;
+      --ink-muted: #475569;
+      --ink-subtle: #64748b;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      
+      /* Bảng màu Xanh Indigo & Emerald hiện đại */
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --primary-border: #bfdbfe;
+      
+      --accent: #059669;
+      --accent-soft: #ecfdf5;
+      --accent-border: #a7f3d0;
+      
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --amber-border: #fde68a;
+
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -36,37 +48,42 @@
     }
 
     .container {
-      max-width: 1180px;
+      max-width: 1200px;
       margin: 0 auto;
       padding: 28px 20px 64px;
     }
 
+    /* Header hiện đại */
     header {
-      border-bottom: 2px solid var(--ink);
-      padding-bottom: 18px;
-      margin-bottom: 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px 24px;
+      margin-bottom: 18px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
-      align-items: flex-end;
+      align-items: center;
       gap: 16px;
     }
 
     .kicker {
-      font-size: 11px;
+      font-size: 11.5px;
       font-weight: 700;
-      letter-spacing: 0.12em;
+      letter-spacing: 0.08em;
       text-transform: uppercase;
-      color: var(--ink-subtle);
+      color: var(--primary);
       margin-bottom: 6px;
     }
 
     h1 {
-      font-family: var(--font-serif);
-      font-size: clamp(23px, 3.2vw, 33px);
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      line-height: 1.15;
+      font-family: var(--font-sans);
+      font-size: clamp(22px, 3vw, 30px);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.25;
+      color: var(--ink);
     }
 
     .subtitle {
@@ -75,12 +92,14 @@
       margin-top: 6px;
     }
 
+    /* Control Bar */
     .control-bar {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 13px 16px;
-      margin-bottom: 20px;
+      border-radius: 12px;
+      padding: 14px 18px;
+      margin-bottom: 24px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
@@ -101,46 +120,53 @@
       gap: 6px;
       font-size: 12px;
       font-weight: 600;
-      padding: 4px 10px;
+      padding: 5px 11px;
       border-radius: 999px;
       background: var(--surface-alt);
-      color: var(--ink);
+      color: var(--ink-muted);
       border: 1px solid var(--border);
     }
 
     .badge.auto-tomorrow {
-      background: var(--highlight-bg);
-      color: var(--highlight);
-      border-color: #fde68a;
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      border-color: var(--primary-border);
     }
 
     .badge.live-ok {
-      background: var(--success-bg);
-      color: var(--success);
-      border-color: #bbf7d0;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent-border);
     }
 
     .badge.sim-mode {
-      background: var(--accent-soft);
-      color: var(--accent);
+      background: var(--amber-soft);
+      color: var(--amber);
+      border-color: var(--amber-border);
     }
 
     input[type="date"], select {
       font-family: var(--font-sans);
       font-size: 13px;
-      padding: 6px 10px;
+      font-weight: 500;
+      padding: 6px 11px;
       border: 1px solid var(--border-strong);
-      border-radius: 6px;
+      border-radius: 8px;
       background: var(--surface);
       color: var(--ink);
+      outline: none;
+    }
+
+    input[type="date"]:focus, select:focus {
+      border-color: var(--primary);
     }
 
     button {
       font-family: var(--font-sans);
-      font-size: 12.5px;
+      font-size: 13px;
       font-weight: 600;
-      padding: 7px 12px;
-      border-radius: 6px;
+      padding: 7px 14px;
+      border-radius: 8px;
       border: 1px solid var(--border-strong);
       background: var(--surface);
       color: var(--ink);
@@ -148,16 +174,24 @@
       transition: all 0.15s ease;
     }
 
-    button:hover { background: var(--surface-alt); }
+    button:hover {
+      background: var(--surface-alt);
+      border-color: #94a3b8;
+    }
+
     button:disabled { opacity: 0.55; cursor: not-allowed; }
 
     button.primary {
-      background: var(--accent);
+      background: var(--primary);
       color: #ffffff;
-      border-color: var(--accent);
+      border-color: var(--primary);
+      box-shadow: 0 1px 2px rgba(37, 99, 235, 0.25);
     }
 
-    button.primary:hover { opacity: 0.9; }
+    button.primary:hover {
+      background: var(--primary-dark);
+      border-color: var(--primary-dark);
+    }
 
     button.active-pill {
       background: var(--ink);
@@ -165,92 +199,112 @@
       border-color: var(--ink);
     }
 
+    /* Section Headings */
     .section-head {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
-      align-items: baseline;
-      border-bottom: 1px solid var(--border-strong);
-      padding-bottom: 8px;
-      margin: 26px 0 16px;
+      align-items: center;
+      margin: 26px 0 14px;
       gap: 8px;
     }
 
     .section-head h2 {
-      font-family: var(--font-serif);
-      font-size: 20px;
+      font-family: var(--font-sans);
+      font-size: 18px;
       font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--ink);
     }
 
     .section-meta {
-      font-size: 12.5px;
+      font-size: 13px;
+      font-weight: 500;
       color: var(--ink-subtle);
     }
 
+    /* Top Probability Cards */
     .top-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-      gap: 12px;
+      gap: 14px;
       margin-bottom: 24px;
     }
 
     .prob-card {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 14px;
-      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
     }
 
     .prob-card:hover {
       transform: translateY(-2px);
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.05);
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06);
+      border-color: var(--primary-border);
     }
 
     .prob-card.rank-1 {
-      border: 1.5px solid var(--ink);
-      background: linear-gradient(to bottom, #ffffff, #faf8f2);
+      border: 2px solid var(--primary);
+      background: linear-gradient(145deg, #ffffff 0%, #eff6ff 100%);
     }
 
     .rank-tag {
       font-size: 11px;
       font-weight: 700;
       text-transform: uppercase;
+      letter-spacing: 0.03em;
       color: var(--ink-subtle);
       display: flex;
       justify-content: space-between;
+      align-items: center;
+    }
+
+    .prob-card.rank-1 .rank-tag span:first-child {
+      color: var(--primary);
     }
 
     .num-hero {
       font-family: var(--font-mono);
-      font-size: 32px;
+      font-size: 34px;
       font-weight: 800;
       letter-spacing: -0.03em;
-      margin: 6px 0;
+      margin: 8px 0;
+      color: var(--ink);
+    }
+
+    .prob-card.rank-1 .num-hero {
+      color: var(--primary-dark);
     }
 
     .prob-bar-bg {
-      height: 5px;
-      background: var(--surface-alt);
-      border-radius: 3px;
+      height: 6px;
+      background: var(--border);
+      border-radius: 999px;
       overflow: hidden;
-      margin: 8px 0;
+      margin: 10px 0;
     }
 
     .prob-bar-fill {
       height: 100%;
-      background: var(--ink);
+      background: #64748b;
+      border-radius: 999px;
     }
 
-    .prob-card.rank-1 .prob-bar-fill { background: var(--highlight); }
+    .prob-card.rank-1 .prob-bar-fill {
+      background: var(--primary);
+    }
 
     .card-stats {
-      font-size: 12px;
+      font-size: 12.5px;
       color: var(--ink-muted);
       display: flex;
       justify-content: space-between;
     }
 
+    /* Two-column layout */
     .two-col {
       display: grid;
       grid-template-columns: 1.15fr 0.85fr;
@@ -265,57 +319,80 @@
     .panel {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 16px;
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
     }
 
     .panel h3 {
-      font-size: 15px;
+      font-size: 15.5px;
       font-weight: 700;
-      margin-bottom: 12px;
+      margin-bottom: 14px;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      color: var(--ink);
     }
 
+    /* 00-99 Heatmap Matrix */
     .matrix-grid {
       display: grid;
       grid-template-columns: repeat(10, 1fr);
-      gap: 4px;
+      gap: 5px;
     }
 
     .cell {
       border: 1px solid var(--border);
-      border-radius: 4px;
+      border-radius: 6px;
       padding: 6px 2px;
       text-align: center;
       font-family: var(--font-mono);
       cursor: pointer;
+      transition: all 0.12s ease;
     }
 
-    .cell:hover { border-color: var(--ink); }
+    .cell:hover {
+      border-color: var(--primary);
+      transform: scale(1.04);
+    }
+
     .cell .c-num { font-size: 13px; font-weight: 700; display: block; }
-    .cell .c-sub { font-size: 10px; color: var(--ink-subtle); display: block; }
+    .cell .c-sub { font-size: 10px; color: var(--ink-subtle); display: block; margin-top: 1px; }
 
-    .heat-high { background: #fef3c7; border-color: #f59e0b; }
-    .heat-med  { background: #f4f4f5; }
-    .heat-low  { background: #ffffff; opacity: 0.82; }
+    .heat-high {
+      background: var(--primary-soft);
+      border-color: #60a5fa;
+      color: var(--primary-dark);
+    }
+    .heat-high .c-sub { color: var(--primary); font-weight: 600; }
 
+    .heat-med {
+      background: var(--surface-alt);
+      border-color: var(--border-strong);
+    }
+
+    .heat-low {
+      background: #ffffff;
+      opacity: 0.78;
+    }
+
+    /* Tables */
     .table-wrap {
       overflow-x: auto;
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: 12px;
       background: var(--surface);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
     }
 
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 13px;
+      font-size: 13.5px;
     }
 
     th, td {
-      padding: 9px 12px;
+      padding: 10px 14px;
       border-bottom: 1px solid var(--border);
       text-align: left;
     }
@@ -329,6 +406,10 @@
       color: var(--ink-muted);
     }
 
+    tr:hover td {
+      background-color: #f8fafc;
+    }
+
     tr:last-child td { border-bottom: none; }
     .mono { font-family: var(--font-mono); }
 
@@ -337,25 +418,37 @@
       font-family: var(--font-mono);
       font-size: 12px;
       font-weight: 600;
-      padding: 2px 6px;
+      padding: 3px 7px;
       margin: 2px;
-      border-radius: 4px;
+      border-radius: 6px;
       background: var(--surface-alt);
       border: 1px solid var(--border);
+      color: var(--ink);
     }
 
     .pill-num.is-top {
-      background: var(--highlight-bg);
-      color: var(--highlight);
-      border-color: #f59e0b;
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      border-color: #93c5fd;
       font-weight: 800;
     }
 
+    .pill-db {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent-border);
+      font-size: 13.5px;
+      font-weight: 800;
+      padding: 4px 10px;
+    }
+
+    /* Modal */
     .modal-backdrop {
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.45);
+      background: rgba(15, 23, 42, 0.5);
+      backdrop-filter: blur(2px);
       z-index: 50;
       align-items: center;
       justify-content: center;
@@ -366,11 +459,12 @@
 
     .modal {
       background: var(--surface);
-      border-radius: 10px;
+      border-radius: 14px;
       max-width: 520px;
       width: 100%;
-      padding: 20px;
-      border: 1px solid var(--border-strong);
+      padding: 22px;
+      border: 1px solid var(--border);
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
     }
 
     .modal textarea {
@@ -381,14 +475,14 @@
       font-family: var(--font-mono);
       font-size: 13px;
       border: 1px solid var(--border-strong);
-      border-radius: 6px;
+      border-radius: 8px;
     }
 
     footer {
       margin-top: 36px;
-      padding-top: 16px;
-      border-top: 1px solid var(--border);
-      font-size: 12px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border-strong);
+      font-size: 12.5px;
       color: var(--ink-subtle);
       display: flex;
       flex-wrap: wrap;
@@ -423,7 +517,7 @@
         <input type="date" id="custom-date" onchange="setCustomDate(this.value)" />
       </div>
       <div class="control-group">
-        <span id="auto-timer-badge" class="badge">Hẹn giờ tự động: 18:32 hàng ngày</span>
+        <span id="auto-timer-badge" class="badge">Tự cập nhật: 18:32 hàng ngày</span>
         <span id="cutoff-badge" class="badge auto-tomorrow">Đang xác định khung giờ...</span>
       </div>
     </div>
@@ -440,7 +534,7 @@
       <div class="panel">
         <h3>
           <span>Bản đồ nhiệt xác suất toàn bộ 100 biến số (00–99)</span>
-          <span style="font-size: 11px; font-weight: 500; color: var(--ink-subtle);">Vàng đậm: Nhóm ưu tiên</span>
+          <span style="font-size: 12px; font-weight: 600; color: var(--primary);">Xanh dương: Nhóm ưu tiên</span>
         </h3>
         <div class="matrix-grid" id="heatmap-matrix"></div>
       </div>
@@ -448,7 +542,7 @@
       <div class="panel">
         <h3>
           <span>Bảng xếp hạng chi tiết Top 12</span>
-          <span style="font-size: 11px; font-weight: 500; color: var(--ink-subtle);">Tần suất / Độ trễ / Xác suất</span>
+          <span style="font-size: 12px; font-weight: 500; color: var(--ink-subtle);">Tần suất / Độ trễ / Tỉ lệ</span>
         </h3>
         <div class="table-wrap">
           <table>
@@ -457,8 +551,8 @@
                 <th>Hạng</th>
                 <th>Số</th>
                 <th>Tần suất (120k)</th>
-                <th>Độ trễ (kỳ)</th>
-                <th>Xác suất (%)</th>
+                <th>Độ trễ</th>
+                <th>Tỉ lệ (%)</th>
               </tr>
             </thead>
             <tbody id="top-table-body"></tbody>
@@ -471,7 +565,7 @@
     <div class="section-head">
       <h2>Bảng Dữ Liệu Miền Bắc Chi Tiết (27 Biến Số / Kỳ)</h2>
       <div class="control-group">
-        <label for="history-filter" style="font-size: 12.5px; color: var(--ink-muted);">Chọn ngày hiển thị:</label>
+        <label for="history-filter" style="font-size: 13px; font-weight: 500; color: var(--ink-muted);">Chọn ngày hiển thị:</label>
         <select id="history-filter" onchange="renderHistoryTable()"></select>
       </div>
     </div>
@@ -479,10 +573,10 @@
       <table>
         <thead>
           <tr>
-            <th style="width: 135px;">Ngày kỳ quay</th>
-            <th style="width: 130px;">Nguồn dữ liệu</th>
-            <th>Giải Đặc Biệt (2 số cuối)</th>
-            <th>Giải Nhất – Giải Bảy (26 bộ số còn lại, tô đậm số thuộc nhóm xác suất cao)</th>
+            <th style="width: 130px;">Ngày kỳ quay</th>
+            <th style="width: 135px;">Nguồn dữ liệu</th>
+            <th style="width: 115px;">Giải ĐB</th>
+            <th>Giải Nhất – Giải Bảy (26 bộ số còn lại, tô xanh số thuộc nhóm xác suất cao)</th>
           </tr>
         </thead>
         <tbody id="history-table-body"></tbody>
@@ -490,7 +584,7 @@
     </div>
 
     <footer>
-      <span>Mô hình kết hợp: Tần suất 120 kỳ (40%) + Hồi quy khoảng trễ (35%) + Động lượng 14 kỳ (25%). Tự động lưu vĩnh viễn vào trình duyệt.</span>
+      <span>Mô hình kết hợp: Tần suất 120 kỳ (40%) + Hồi quy khoảng trễ (35%) + Động lượng 14 kỳ (25%).</span>
       <span id="clock-footer"></span>
     </footer>
   </div>
@@ -498,15 +592,15 @@
   <!-- Modal nhập tay -->
   <div class="modal-backdrop" id="manual-modal">
     <div class="modal">
-      <h3 style="font-family: var(--font-serif); font-size: 18px;">Cập nhật thủ công 27 biến số cho 1 ngày</h3>
+      <h3 style="font-size: 18px; font-weight: 700;">Cập nhật thủ công 27 biến số cho 1 ngày</h3>
       <p style="font-size: 13px; color: var(--ink-muted); margin-top: 4px;">
         Dán chuỗi 27 số có 2 chữ số (số đầu tiên là 2 số cuối Giải ĐB).
       </p>
-      <div style="margin-top: 10px;">
-        <label style="font-size: 12px; font-weight: 600;">Ngày dữ liệu:</label>
+      <div style="margin-top: 12px;">
+        <label style="font-size: 12.5px; font-weight: 600;">Ngày dữ liệu:</label>
         <input type="date" id="manual-date" />
       </div>
-      <textarea id="manual-numbers" placeholder="Ví dụ: 42, 15, 89, 03, 71, 24, 56, 90, 11, 38, 64, 07, 82, 49, 95, 18, 33, 60, 77, 02, 45, 81, 29, 53, 68, 14, 99"></textarea>
+      <textarea id="manual-numbers" placeholder="Ví dụ: 41, 82, 19, 23, 04, 60, 85, 45, 75, 71, 24, 57, 32, 04, 31, 90, 92, 22, 20, 97, 73, 55, 14, 42, 14, 07, 27"></textarea>
       <div style="display: flex; justify-content: flex-end; gap: 8px;">
         <button onclick="closeManualModal()">Hủy</button>
         <button class="primary" onclick="saveManualEntry()">Lưu vào bộ nhớ</button>
@@ -602,7 +696,6 @@
       dataset = list;
     }
 
-    // Đồng bộ 3 tầng: 1. File data.json trên GitHub -> 2. RSS qua Proxy -> 3. HTML qua Proxy
     async function syncExternalSource() {
       const statusEl = document.getElementById("source-status");
       const btnEl = document.getElementById("btn-sync");
@@ -614,7 +707,6 @@
       const store = loadStore();
       const parser = new DOMParser();
 
-      // Tầng 1: Đọc file data.json nội bộ (nếu chạy trên GitHub Pages có GitHub Actions)
       try {
         const localRes = await fetch(`./data.json?t=${Date.now()}`);
         if (localRes.ok) {
@@ -628,7 +720,6 @@
         }
       } catch (e) {}
 
-      // Tầng 2: RSS & HTML công khai từ xoso.com.vn qua CORS Proxy
       try {
         const proxyUrl = `https://api.allorigins.win/get?url=${encodeURIComponent(TARGET_RSS_URL)}`;
         const res = await fetch(proxyUrl);
@@ -678,7 +769,7 @@
         statusEl.className = "badge sim-mode";
         statusEl.textContent = savedRealDays > 0
           ? `Lưu trữ: ${savedRealDays} kỳ thực + mô phỏng 120 kỳ`
-          : "Chế độ mô phỏng 120 kỳ (Chờ tới 18:30)";
+          : "Chế độ mô phỏng 120 kỳ";
       }
 
       btnEl.disabled = false;
@@ -798,9 +889,9 @@
         .map(
           (item, idx) => `
           <tr>
-            <td class="mono">#${idx + 1}</td>
-            <td class="mono" style="font-weight: 800; font-size: 15px;">${item.num}</td>
-            <td>${item.freq120} lần <span style="color: var(--ink-subtle); font-size: 11px;">(14k: ${item.freq14})</span></td>
+            <td class="mono" style="color: var(--ink-subtle);">#${idx + 1}</td>
+            <td class="mono" style="font-weight: 800; font-size: 15px; color: ${idx < 3 ? 'var(--primary)' : 'var(--ink)'};">${item.num}</td>
+            <td>${item.freq120} lần <span style="color: var(--ink-subtle); font-size: 11.5px;">(14k: ${item.freq14})</span></td>
             <td>${item.gap} kỳ</td>
             <td class="mono" style="font-weight: 700;">${item.probPct}%</td>
           </tr>
@@ -857,7 +948,7 @@
               <td style="font-weight: 600;">${r.date.split("-").reverse().join("/")}</td>
               <td>${sourceLabel}</td>
               <td>
-                <span class="pill-num ${currentTopSet.has(dbNum) ? "is-top" : ""}" style="font-size: 14px; padding: 3px 9px;">
+                <span class="pill-num pill-db ${currentTopSet.has(dbNum) ? "is-top" : ""}">
                   ĐB: ${dbNum}
                 </span>
               </td>
@@ -916,7 +1007,6 @@
       recomputeAll();
     }
 
-    // Xuất toàn bộ dữ liệu đã lưu ra file data.json
     function exportJSONBackup() {
       const store = loadStore();
       const blob = new Blob([JSON.stringify(store, null, 2)], { type: "application/json" });
@@ -928,7 +1018,6 @@
       URL.revokeObjectURL(url);
     }
 
-    // Bộ hẹn giờ tự động chạy đúng 18:32 hàng ngày & cập nhật đồng hồ đếm ngược
     function tickClockAndScheduler() {
       const now = new Date();
       const todayISO = toISODate(now);
@@ -939,7 +1028,6 @@
       document.getElementById("clock-footer").textContent =
         `Giờ hệ thống: ${pad2(h)}:${pad2(m)}:${pad2(s)} • ${todayISO}`;
 
-      // Tính thời gian đếm ngược tới 18:32 tiếp theo
       const nextRun = new Date(now);
       nextRun.setHours(18, 32, 0, 0);
       if (now >= nextRun) {
@@ -951,7 +1039,6 @@
       document.getElementById("auto-timer-badge").textContent =
         `Tự cập nhật sau: ${remH}g ${pad2(remM)}p (lúc 18:32)`;
 
-      // Tự động kích hoạt đồng bộ đúng 18:32 hàng ngày (mỗi ngày 1 lần)
       if (h === 18 && m === 32 && lastAutoTriggeredDate !== todayISO) {
         lastAutoTriggeredDate = todayISO;
         syncExternalSource();
