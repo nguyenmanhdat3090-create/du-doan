@@ -1,39 +1,62 @@
 import json
 import re
+import time
 import urllib.request
-from datetime import datetime, timedelta, timezone
 
-def fetch_url(url):
+# Độ dài chữ số chuẩn của 27 giải Miền Bắc từ ĐB đến G7
+EXPECTED_LENGTHS = [
+    5,                      # ĐB (1)
+    5,                      # G1 (1)
+    5, 5,                   # G2 (2)
+    5, 5, 5, 5, 5, 5,       # G3 (6)
+    4, 4, 4, 4,             # G4 (4)
+    4, 4, 4, 4, 4, 4,       # G5 (6)
+    3, 3, 3,                # G6 (3)
+    2, 2, 2, 2              # G7 (4)
+]
+
+def fetch_clean_text(target_url):
+    reader_url = f"https://r.jina.ai/{target_url}"
     req = urllib.request.Request(
-        url,
+        reader_url,
         headers={
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-            "Accept-Language": "vi-VN,vi;q=0.9"
+            "User-Agent": "Mozilla/5.0",
+            "X-Return-Format": "markdown"
         }
     )
-    with urllib.request.urlopen(req, timeout=25) as resp:
+    with urllib.request.urlopen(req, timeout=35) as resp:
         return resp.read().decode("utf-8", errors="ignore")
 
-def parse_rss_items(xml_text, store):
-    count = 0
-    items = re.findall(r"<item>(.*?)</item>", xml_text, re.S)
-    for it in items:
-        m_date = re.search(r"(\d{1,2})[-/](\d{1,2})[-/](\d{4})", it)
-        m_desc = re.search(r"<description>(.*?)</description>", it, re.S)
-        if m_date and m_desc:
-            iso = f"{m_date.group(3)}-{int(m_date.group(2)):02d}-{int(m_date.group(1)):02d}"
-            # Loại bỏ thẻ HTML trong description trước khi lọc số
-            clean_desc = re.sub(r"<[^>]+>", " ", m_desc.group(1))
-            # Lọc các cụm số giải (2 đến 5 chữ số), bỏ qua số thứ tự giải 1..7 đứng lẻ
-            raw_nums = re.findall(r"(?<!\d)\d{2,5}(?!\d)", clean_desc)
-            # Tìm vị trí bắt đầu từ giải ĐB (thường là số 5 chữ số đầu tiên)
-            start_idx = next((i for i, v in enumerate(raw_nums) if len(v) == 5), 0)
-            valid_27 = [x[-2:] for x in raw_nums[start_idx:] if len(x) >= 2]
-            if len(valid_27) >= 27:
-                store[iso] = {"numbers": valid_27[:27], "source": "live"}
-                count += 1
-    return count
+def match_27_prizes(tokens):
+    # Tìm chuỗi 27 số liên tiếp khớp chính xác độ dài (5,5,5,5,5..4..3..2)
+    n = len(tokens)
+    for i in range(n - 26):
+        window = tokens[i:i + 27]
+        if all(len(window[k]) == EXPECTED_LENGTHS[k] for k in range(27)):
+            return [x[-2:] for x in window]
+    return None
+
+def parse_page(text, store):
+    added = 0
+    # Tách theo mốc ngày DD/MM/YYYY kể cả khi dính chữ phía trước (vd: Thứ Ba15/12/2026)
+    parts = re.split(r"(?=(?<!\d)\d{1,2}[-/]\d{1,2}[-/]20\d{2}(?!\d))", text)
+    for part in parts:
+        m_date = re.match(r"(?<!\d)(\d{1,2})[-/](\d{1,2})[-/](20\d{2})(?!\d)", part)
+        if not m_date:
+            continue
+        day, month, year = int(m_date.group(1)), int(m_date.group(2)), int(m_date.group(3))
+        if not (1 <= day <= 31 and 1 <= month <= 12):
+            continue
+        iso = f"{year}-{month:02d}-{day:02d}"
+
+        # Bỏ 3 số đầu chính là ngày/tháng/năm vừa khớp
+        body = part[m_date.end():][:2200]
+        tokens = re.findall(r"(?<!\d)\d{2,5}(?!\d)", body)
+        prizes_27 = match_27_prizes(tokens)
+        if prizes_27:
+            store[iso] = {"numbers": prizes_27, "source": "live"}
+            added += 1
+    return added
 
 def main():
     try:
@@ -42,29 +65,27 @@ def main():
     except Exception:
         store = {}
 
-    rss_sources = [
-        "https://xoso.com.vn/rss/xo-so-mien-bac.rss",
-        "https://xosodaiphat.com/rss/xo-so-mien-bac-xsmb.rss",
-        "https://www.minhngoc.net.vn/rss/xo-so-mien-bac.rss"
-    ]
+    # Quét nhiều trang lịch sử để gom đủ tối đa 120 ngày gần nhất
+    pages = [f"https://xoso.com.vn/xo-so-mien-bac/xsmb-p{p}.html" for p in range(1, 15)]
 
-    total_added = 0
-    for url in rss_sources:
+    for url in pages:
         try:
-            print("Trying:", url)
-            xml = fetch_url(url)
-            added = parse_rss_items(xml, store)
-            print(f"-> Parsed {added} days from {url}")
-            total_added += added
-            if added > 0:
+            print("Fetching:", url)
+            txt = fetch_clean_text(url)
+            added = parse_page(txt, store)
+            print(f"-> Matched {added} valid days")
+            if len(store) >= 125:
                 break
+            time.sleep(1.5)
         except Exception as e:
-            print(f"-> Failed {url}: {e}")
+            print(f"-> Skipped {url}: {e}")
 
+    # Sắp xếp giảm dần theo ngày cho dễ đọc
+    sorted_store = dict(sorted(store.items(), key=lambda x: x[0], reverse=True))
     with open("data.json", "w", encoding="utf-8") as f:
-        json.dump(store, f, ensure_ascii=False, indent=2)
+        json.dump(sorted_store, f, ensure_ascii=False, indent=2)
 
-    print(f"Finished. Total stored days: {len(store)}")
+    print(f"Done! Total valid days saved in data.json: {len(sorted_store)}")
 
 if __name__ == "__main__":
     main()
