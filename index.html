@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Phân Tích Chuỗi Thời Gian & AI Markov 120 Ngày</title>
+  <title>Phân Tích Chuỗi Thời Gian & Gemini AI 120 Ngày</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
@@ -145,7 +145,7 @@
       border-color: var(--amber-border);
     }
 
-    input[type="date"], select {
+    input[type="date"], input[type="password"], input[type="text"], select {
       font-family: var(--font-sans);
       font-size: 13px;
       font-weight: 500;
@@ -181,6 +181,14 @@
 
     button.primary:hover { background: var(--primary-dark); }
 
+    button.violet-btn {
+      background: var(--violet);
+      color: #ffffff;
+      border-color: var(--violet);
+    }
+
+    button.violet-btn:hover { opacity: 0.92; }
+
     button.active-pill {
       background: var(--ink);
       color: #ffffff;
@@ -203,12 +211,14 @@
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
-      margin-bottom: 10px;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--violet-border);
     }
 
     .ai-title {
-      font-size: 15px;
+      font-size: 15.5px;
       font-weight: 800;
       color: var(--violet);
       display: flex;
@@ -235,8 +245,23 @@
 
     .ai-narrative p + p { margin-top: 8px; }
 
+    .gemini-output {
+      margin-top: 14px;
+      padding: 14px 16px;
+      background: #ffffff;
+      border: 1px solid var(--violet-border);
+      border-radius: 10px;
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: var(--ink);
+      white-space: pre-line;
+      display: none;
+    }
+
+    .gemini-output.visible { display: block; }
+
     .ai-signals {
-      background: rgba(255, 255, 255, 0.85);
+      background: rgba(255, 255, 255, 0.9);
       border: 1px solid var(--violet-border);
       border-radius: 10px;
       padding: 12px 14px;
@@ -246,7 +271,7 @@
     .signal-row {
       display: flex;
       justify-content: space-between;
-      padding: 5px 0;
+      padding: 6px 0;
       border-bottom: 1px dashed var(--border);
     }
 
@@ -521,7 +546,7 @@
   <div class="container">
     <header>
       <div>
-        <div class="kicker">Báo cáo Thống kê Chuỗi Thời Gian • AI Chuỗi Markov 120 Ngày</div>
+        <div class="kicker">Báo cáo Thống kê Chuỗi Thời Gian • Gemini AI + Markov 120 Ngày</div>
         <h1>Mô Hình Phân Tích Tần Suất &amp; Xác Suất Bộ Số (00–99)</h1>
         <p class="subtitle" id="target-subtitle">Đang khởi tạo dữ liệu chuỗi thời gian...</p>
       </div>
@@ -548,19 +573,24 @@
       </div>
     </div>
 
-    <!-- Khung Phân Tích Chu Kỳ AI Markov Nội Bộ -->
+    <!-- Khung Phân Tích Chu Kỳ Gemini AI + Markov -->
     <div class="ai-box">
       <div class="ai-header">
         <div class="ai-title">
-          <span>AI Phân Tích Chu Kỳ &amp; Ma Trận Chuyển Tiếp Markov (120 Ngày)</span>
+          <span>Trợ Lý Phân Tích Chu Kỳ (Gemini AI &amp; Chuỗi Markov 120 Ngày)</span>
         </div>
-        <span class="badge" style="background: #ffffff; color: var(--violet); border-color: var(--violet-border);">
-          Mô hình lai 4 nhân tố • Chạy trực tiếp
-        </span>
+        <div class="control-group">
+          <input type="password" id="gemini-api-key" placeholder="Dán Gemini API Key (AIzaSy...)" style="width: 225px;" onchange="saveApiKey(this.value)" />
+          <button id="btn-ask-gemini" class="violet-btn" onclick="askGeminiAnalysis()">Phân tích bằng Gemini AI</button>
+        </div>
       </div>
+
       <div class="ai-grid">
-        <div class="ai-narrative" id="ai-narrative-text">
-          Đang chạy ma trận chuyển tiếp Markov trên 120 ngày dữ liệu...
+        <div>
+          <div class="ai-narrative" id="ai-narrative-text">
+            Đang chạy ma trận chuyển tiếp Markov trên 120 ngày dữ liệu...
+          </div>
+          <div class="gemini-output" id="gemini-response-box"></div>
         </div>
         <div class="ai-signals" id="ai-signals-box"></div>
       </div>
@@ -655,6 +685,7 @@
 
   <script>
     const STORAGE_KEY = "xsmb_120_series_store_v1";
+    const GEMINI_KEY_STORAGE = "xsmb_gemini_api_key_v1";
     const TARGET_SOURCE_URL = "https://xoso.com.vn/xo-so-mien-bac/xsmb-p1.html";
     const TARGET_RSS_URL = "https://xoso.com.vn/rss/xo-so-mien-bac.rss";
 
@@ -663,6 +694,7 @@
     let dataset = [];
     let currentTopSet = new Set();
     let lastAutoTriggeredDate = "";
+    let latestAnalysisSnapshot = null;
 
     function pad2(n) { return String(n).padStart(2, "0"); }
 
@@ -682,6 +714,18 @@
       const dt = new Date(y, m - 1, d);
       dt.setDate(dt.getDate() + delta);
       return toISODate(dt);
+    }
+
+    function saveApiKey(val) {
+      try { localStorage.setItem(GEMINI_KEY_STORAGE, val.trim()); } catch (e) {}
+    }
+
+    function loadApiKey() {
+      try {
+        const k = localStorage.getItem(GEMINI_KEY_STORAGE) || "";
+        document.getElementById("gemini-api-key").value = k;
+        return k;
+      } catch (e) { return ""; }
     }
 
     function resolveTargetDate() {
@@ -821,7 +865,6 @@
       recomputeAll();
     }
 
-    // Mô hình AI Markov bậc 1 + Thống kê 120 ngày + Tương quan cặp
     function computeAIWindowStats(targetISO) {
       const priorRecords = dataset
         .filter((r) => r.date < targetISO)
@@ -829,8 +872,6 @@
         .slice(-120);
 
       const totalPeriods = priorRecords.length || 120;
-
-      // 1. Xây dựng ma trận chuyển tiếp Markov 100x100: transition[prevNum][nextNum]
       const transition = Array.from({ length: 100 }, () => new Float64Array(100));
       const prevAppearDays = new Float64Array(100);
 
@@ -845,7 +886,6 @@
         });
       }
 
-      // 2. Lấy tập các số xuất hiện ở kỳ liền kề gần nhất để suy luận Markov cho kỳ mục tiêu
       const latestRecord = priorRecords[totalPeriods - 1];
       const latestUniqueNums = latestRecord ? Array.from(new Set(latestRecord.numbers.map(Number))) : [];
 
@@ -859,7 +899,7 @@
 
         latestUniqueNums.forEach((prevN) => {
           const denom = prevAppearDays[prevN] || 1;
-          const condProb = transition[prevN][targetN] / denom; // Xác suất có điều kiện P(targetN | prevN)
+          const condProb = transition[prevN][targetN] / denom;
           sumProb += condProb;
           if (condProb > maxLift && prevAppearDays[prevN] >= 5) {
             maxLift = condProb;
@@ -871,12 +911,10 @@
         bestTriggerForNum[targetN] = { trigger: triggerNum, condProb: maxLift };
       }
 
-      // Chuẩn hóa điểm Markov về thang 0 - 100
       const maxMarkov = Math.max(...markovRaw, 0.01);
       const minMarkov = Math.min(...markovRaw);
       const spanMarkov = Math.max(maxMarkov - minMarkov, 0.01);
 
-      // 3. Tìm cặp số tương quan mạnh nhất trong 120 ngày (hay về cùng 1 ngày)
       const pairCounts = new Map();
       priorRecords.forEach((rec) => {
         const uniq = Array.from(new Set(rec.numbers)).sort();
@@ -895,7 +933,6 @@
         }
       });
 
-      // 4. Tính điểm tổng hợp 4 nhân tố cho từng số 00-99
       const stats = [];
       for (let n = 0; n < 100; n++) {
         const numStr = pad2(n);
@@ -942,15 +979,21 @@
       return { stats, priorRecords, topPair, latestRecord };
     }
 
-    function renderAIInsights(stats, topPair, latestRecord, targetInfo) {
+    function renderAIInsights(stats, priorRecords, topPair, latestRecord, targetInfo) {
       const top1 = stats[0];
       const top2 = stats[1];
       const top3 = stats[2];
-
-      // Tìm số có độ trễ lớn nhất trong Top 15
       const overdueCandidate = [...stats.slice(0, 15)].sort((a, b) => b.gap - a.gap)[0];
-      // Tìm số có lực kéo Markov mạnh nhất trong Top 10
       const markovLeader = [...stats.slice(0, 10)].sort((a, b) => b.markovScore - a.markovScore)[0];
+
+      latestAnalysisSnapshot = {
+        targetDate: formatVNDate(targetInfo.date),
+        top12: stats.slice(0, 12),
+        overdueCandidate,
+        markovLeader,
+        topPair,
+        recent7Days: priorRecords.slice(-7)
+      };
 
       const latestDateText = latestRecord
         ? latestRecord.date.split("-").reverse().join("/")
@@ -971,7 +1014,7 @@
         <p>
           <strong>2. Tín hiệu chuyển tiếp Markov:</strong> Phân tích ma trận chuyển trạng thái cho thấy ${triggerDesc}. 
           Đồng thời, <strong>${overdueCandidate.num}</strong> đang tích lũy độ trễ <strong>${overdueCandidate.gap} ngày</strong> 
-          (vượt chu kỳ trung bình 3.7 ngày) nên có xác suất hồi quy cao.
+          nên có xác suất hồi quy cao.
         </p>
       `;
 
@@ -993,6 +1036,78 @@
           <strong class="mono">${topPair[0]} &amp; ${topPair[1]} (${topPair[2]} lần chung kỳ)</strong>
         </div>
       `;
+    }
+
+    // Gọi trực tiếp Gemini API để phân tích chuyên sâu
+    async function askGeminiAnalysis() {
+      const apiKey = document.getElementById("gemini-api-key").value.trim();
+      const outBox = document.getElementById("gemini-response-box");
+      const btn = document.getElementById("btn-ask-gemini");
+
+      if (!apiKey) {
+        alert("Vui lòng dán Gemini API Key (lấy miễn phí tại aistudio.google.com/apikey) vào ô bên cạnh trước khi bấm phân tích.");
+        document.getElementById("gemini-api-key").focus();
+        return;
+      }
+
+      saveApiKey(apiKey);
+      btn.disabled = true;
+      btn.textContent = "Gemini đang phân tích...";
+      outBox.classList.add("visible");
+      outBox.innerHTML = "<em>Đang gửi dữ liệu thống kê 120 ngày tới Gemini AI, vui lòng chờ 3–5 giây...</em>";
+
+      const snap = latestAnalysisSnapshot;
+      const topSummary = snap.top12
+        .map((s, idx) => `#${idx + 1}: số ${s.num} (tần suất 120 ngày: ${s.freq120} lần, 14 ngày: ${s.freq14} lần, độ trễ: ${s.gap} ngày, điểm Markov: ${s.markovScore}/100, xác suất: ${s.probPct}%)`)
+        .join("\n");
+
+      const recent7Text = snap.recent7Days
+        .map((r) => `- Ngày ${r.date}: ĐB=${r.numbers[0]}, các số còn lại=[${r.numbers.slice(1).join(", ")}]`)
+        .join("\n");
+
+      const prompt = `Bạn là một chuyên gia phân tích khoa học dữ liệu và chuỗi thời gian. Hãy phân tích bảng thống kê 120 ngày dưới đây để đánh giá xu hướng xác suất cho kỳ mục tiêu (${snap.targetDate}):
+
+1. Top 12 bộ số có điểm tổng hợp cao nhất:
+${topSummary}
+
+2. Dữ liệu 7 kỳ quay gần nhất:
+${recent7Text}
+
+3. Tín hiệu phụ trợ:
+- Cặp số hay xuất hiện cùng ngày nhất trong 120 ngày: ${snap.topPair[0]} và ${snap.topPair[1]} (${snap.topPair[2]} lần).
+- Số có độ trễ cao nhất trong nhóm ưu tiên: ${snap.overdueCandidate.num} (trễ ${snap.overdueCandidate.gap} ngày).
+
+Yêu cầu trình bày ngắn gọn, súc tích bằng tiếng Việt thành 3 gạch đầu dòng:
+- Đánh giá nhịp độ và sự phân bổ của 7 ngày gần nhất (có lệch về đầu/đuôi nào không).
+- Phân tích 3 bộ số sáng giá nhất cho kỳ ${snap.targetDate} dựa trên sự giao thoa giữa tần suất, độ trễ và lực kéo Markov.
+- Đề xuất 1 cặp số song hành đáng chú ý nhất kèm lưu ý quản trị rủi ro xác suất.`;
+
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: { temperature: 0.4, maxOutputTokens: 800 }
+            })
+          }
+        );
+
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error?.message || "Lỗi kết nối Gemini API");
+        }
+
+        const aiReply = data.candidates?.[0]?.content?.parts?.[0]?.text || "Không nhận được phản hồi từ Gemini.";
+        outBox.innerHTML = `<strong style="color: var(--violet);">Nhận định từ Gemini AI (${snap.targetDate}):</strong>\n\n${aiReply}`;
+      } catch (err) {
+        outBox.innerHTML = `<span style="color: #b91c1c;"><strong>Không thể gọi Gemini API:</strong> ${err.message}. Hãy kiểm tra lại mã API Key của bạn.</span>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Phân tích bằng Gemini AI";
+      }
     }
 
     function recomputeAll() {
@@ -1020,7 +1135,7 @@
           `Cửa sổ dữ liệu: ${priorRecords.length} ngày (${firstD} – ${lastD})`;
       }
 
-      renderAIInsights(stats, topPair, latestRecord, targetInfo);
+      renderAIInsights(stats, priorRecords, topPair, latestRecord, targetInfo);
 
       currentTopSet = new Set(stats.slice(0, 10).map((s) => s.num));
 
@@ -1227,6 +1342,7 @@
       }
     }
 
+    loadApiKey();
     tickClockAndScheduler();
     setInterval(tickClockAndScheduler, 1000);
     recomputeAll();
