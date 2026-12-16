@@ -1065,23 +1065,66 @@
         .map((r) => `- Ngày ${r.date}: ĐB=${r.numbers[0]}, các số còn lại=[${r.numbers.slice(1).join(", ")}]`)
         .join("\n");
 
-      const prompt = `Bạn là một chuyên gia phân tích khoa học dữ liệu và chuỗi thời gian. Hãy phân tích bảng thống kê 120 ngày dưới đây để đánh giá xu hướng xác suất cho kỳ mục tiêu (${snap.targetDate}):
+      const latestDay = state.dataset[state.dataset.length - 1];
+    const todayDb = latestDay.numbers[0];
+    const todayAll = latestDay.numbers.join(", ");
 
-1. Top 12 bộ số có điểm tổng hợp cao nhất:
-${topSummary}
+    // Tính xác suất kéo theo riêng từ Giải ĐB hôm nay trong 120 ngày
+    let dbCount = 0;
+    const afterDbFreq = new Array(100).fill(0);
+    for (let i = 0; i < state.dataset.length - 1; i++) {
+      if (state.dataset[i].numbers[0] === todayDb) {
+        dbCount++;
+        const nextSet = new Set(state.dataset[i + 1].numbers);
+        nextSet.forEach(num => {
+          afterDbFreq[parseInt(num, 10)]++;
+        });
+      }
+    }
 
-2. Dữ liệu 7 kỳ quay gần nhất:
-${recent7Text}
+    const topAfterDb = afterDbFreq
+      .map((cnt, idx) => ({
+        num: String(idx).padStart(2, "0"),
+        cnt,
+        pct: dbCount > 0 ? ((cnt / dbCount) * 100).toFixed(1) : "0.0"
+      }))
+      .filter(x => x.cnt > 0)
+      .sort((a, b) => b.cnt - a.cnt)
+      .slice(0, 8)
+      .map(x => `${x.num} (${x.cnt}/${dbCount} lần - ${x.pct}%)`)
+      .join(", ");
 
-3. Tín hiệu phụ trợ:
-- Cặp số hay xuất hiện cùng ngày nhất trong 120 ngày: ${snap.topPair[0]} và ${snap.topPair[1]} (${snap.topPair[2]} lần).
-- Số có độ trễ cao nhất trong nhóm ưu tiên: ${snap.overdueCandidate.num} (trễ ${snap.overdueCandidate.gap} ngày).
+    // Tìm các số về từ 2 nháy trở lên hôm nay
+    const freqToday = {};
+    latestDay.numbers.forEach(n => freqToday[n] = (freqToday[n] || 0) + 1);
+    const multiHitsToday = Object.entries(freqToday)
+      .filter(([_, c]) => c >= 2)
+      .map(([n, c]) => `${n} (${c} nháy)`)
+      .join(", ") || "Không có số về nhiều nháy";
 
-Yêu cầu trả lời trực tiếp vào 3 gạch đầu dòng, KHÔNG viết câu mở đầu hay lời chào:
-- Đánh giá nhịp độ và sự phân bổ của 7 ngày gần nhất (có lệch về đầu/đuôi nào không).
-- Phân tích 3 bộ số sáng giá nhất cho kỳ ${snap.targetDate} dựa trên sự giao thoa giữa tần suất, độ trễ và lực kéo Markov.
-- Đề xuất 1 cặp số song hành đáng chú ý nhất kèm lưu ý quản trị rủi ro xác suất.`;
+    // Chỉ lấy điểm lực kéo Markov từ Top 12 (loại bỏ tần suất 120 ngày & độ trễ)
+    const markovOnlySummary = snap.top12
+      .map((s, idx) => `#${idx + 1}: số ${s.num} (Điểm lực kéo Markov: ${s.markovScore ?? s.score}/100)`)
+      .join("\n");
 
+    const prompt = `Bạn là chuyên gia phân tích chuỗi thời gian và ma trận chuyển tiếp Markov dựa trên dữ liệu thực nghiệm 120 ngày.
+QUY TẮC BẮT BUỘC: KHÔNG sử dụng lập luận "lô gan / bao nhiêu ngày chưa về" hay "tần suất tổng 120 ngày cao". Chỉ phân tích thuần túy dựa trên kết quả ngày gần nhất (${latestDay.date}) và xác suất kéo theo (tương quan chuyển tiếp ngày trước -> ngày sau) trong lịch sử 120 ngày.
+
+DỮ LIỆU KỲ GẦN NHẤT (${latestDay.date}):
+- Giải Đặc Biệt (ĐB): ${todayDb}
+- Toàn bộ 27 giải: ${todayAll}
+- Các số về nhiều nháy hôm nay: ${multiHitsToday}
+
+THỐNG KÊ LỊCH SỬ 120 NGÀY KHI ĐB VỀ ${todayDb} (Xuất hiện ${dbCount} lần):
+- Các số thường kéo theo vào ngày hôm sau nhất: ${topAfterDb || "Chưa đủ mẫu lặp lại ĐB"}
+
+CHỈ SỐ CHUYỂN TIẾP MARKOV TỪ TOÀN BỘ 27 GIẢI HÔM NAY SANG NGÀY MAI (${snap.targetDate}):
+${markovOnlySummary}
+
+Yêu cầu trả lời trực tiếp vào 3 gạch đầu dòng bằng tiếng Việt, KHÔNG viết câu mở đầu hay lời chào:
+- **Tín hiệu từ Giải ĐB (${todayDb}) & số nhiều nháy hôm nay:** Phân tích xác suất các con số thường nối đuôi sau khi ĐB về ${todayDb} hoặc đi kèm các số nhiều nháy (${multiHitsToday}) trong 120 ngày qua.
+- **Top 3 bộ số có lực kéo chuyển tiếp cao nhất cho ${snap.targetDate}:** Chọn ra 3 số hội tụ mạnh nhất giữa tín hiệu kéo từ Giải ĐB hôm nay và ma trận chuyển tiếp từ 27 giải hôm nay (nêu rõ số liệu dẫn chứng).
+- **Cặp số song hành chuyển tiếp & lưu ý xác suất:** Đề xuất 1 cặp số thường xuất hiện cùng nhau ở kỳ kế tiếp sau chuỗi số hôm nay kèm lưu ý ngắn gọn về biến động mẫu.`;
       try {
         const res = await fetch(
           `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
