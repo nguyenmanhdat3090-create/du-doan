@@ -1,7 +1,7 @@
 name: Auto Update Series 18h35
 on:
   schedule:
-    - cron: '35 11 * * *'
+    - cron: '42 11 * * *'
   workflow_dispatch:
 
 permissions:
