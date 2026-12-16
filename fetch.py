@@ -1,24 +1,20 @@
 import json
 import os
 import re
-import time
 import urllib.request
-from datetime import datetime, timedelta
 
 DATA_FILE = "data.json"
 
 
 def fetch_clean_text(target_url):
-    # Gắn tham số thời gian + header X-No-Cache để ép r.jina.ai lấy dữ liệu mới nhất, không dùng cache cũ
-    sep = "&" if "?" in target_url else "?"
-    fresh_target = f"{target_url}{sep}nocache={int(time.time())}"
-    jina_url = f"https://r.jina.ai/{fresh_target}"
-
+    # Gọi trực tiếp URL sạch qua r.jina.ai với header X-No-Cache để tránh lỗi 404/redirect do query string
+    jina_url = f"https://r.jina.ai/{target_url}"
     req = urllib.request.Request(
         jina_url,
         headers={
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
             "X-No-Cache": "true",
+            "Cache-Control": "no-cache",
         },
     )
     with urllib.request.urlopen(req, timeout=25) as resp:
@@ -26,8 +22,8 @@ def fetch_clean_text(target_url):
 
 
 def extract_27_prizes(block_text):
-    # Loại bỏ các cụm ngày tháng dd/mm/yyyy để không nhầm thành số giải
-    cleaned = re.sub(r"\b\d{1,2}/\d{1,2}/\d{4}\b", " ", block_text)
+    # Loại bỏ ngày tháng dạng dd/mm/yyyy hoặc dd-mm-yyyy để không nhầm thành số giải
+    cleaned = re.sub(r"\b\d{1,2}[/-]\d{1,2}[/-]\d{4}\b", " ", block_text)
     tokens = re.findall(r"\b\d{2,5}\b", cleaned)
     if len(tokens) >= 27:
         return [t[-2:] for t in tokens[:27]]
@@ -35,8 +31,8 @@ def extract_27_prizes(block_text):
 
 
 def parse_page(text, store):
-    # Tìm tất cả các mốc ngày dd/mm/yyyy trong văn bản
-    date_matches = list(re.finditer(r"\b(\d{1,2})/(\d{1,2})/(\d{4})\b", text))
+    # Hỗ trợ cả dấu gạch chéo (16/12/2026) lẫn dấu gạch ngang (16-12-2026)
+    date_matches = list(re.finditer(r"\b(\d{1,2})[/-](\d{1,2})[/-](\d{4})\b", text))
     for i, m in enumerate(date_matches):
         day, month, year = int(m.group(1)), int(m.group(2)), int(m.group(3))
         if not (2024 <= year <= 2030 and 1 <= month <= 12 and 1 <= day <= 31):
@@ -44,8 +40,8 @@ def parse_page(text, store):
         iso_date = f"{year:04d}-{month:02d}-{day:02d}"
 
         start_pos = m.end()
-        end_pos = date_matches[i + 1].start() if i + 1 < len(date_matches) else start_pos + 1500
-        chunk = text[start_pos : min(end_pos, start_pos + 1500)]
+        end_pos = date_matches[i + 1].start() if i + 1 < len(date_matches) else start_pos + 1600
+        chunk = text[start_pos : min(end_pos, start_pos + 1600)]
 
         prizes = extract_27_prizes(chunk)
         if prizes and len(prizes) == 27:
@@ -61,13 +57,14 @@ def main():
         except Exception:
             store = {}
 
-    # Ưu tiên quét trang trực tiếp xsmb-p1.html trước (luôn cập nhật sớm nhất), sau đó quét trang 30 ngày và các trang phân trang
+    # Quét đa nguồn (xoso.com.vn + xskt.com.vn + minhngoc) để đảm bảo luôn bắt được ngày mới nhất
     urls = [
         "https://xoso.com.vn/xo-so-mien-bac/xsmb-p1.html",
         "https://xoso.com.vn/xo-so-mien-bac/xsmb-30-ngay.html",
+        "https://xskt.com.vn/xsmb",
+        "https://www.minhngoc.net.vn/ket-qua-xo-so/mien-bac.html",
     ]
 
-    # Nếu kho dữ liệu chưa đủ 120 ngày thì quét thêm các trang lịch sử cũ hơn
     if len(store) < 120:
         for p in range(2, 6):
             urls.append(f"https://xoso.com.vn/xo-so-mien-bac/xsmb-p{p}.html")
@@ -76,11 +73,11 @@ def main():
         try:
             print(f"Fetching: {url}")
             txt = fetch_clean_text(url)
+            print(f" -> Length: {len(txt)} chars")
             parse_page(txt, store)
         except Exception as e:
-            print(f"Error fetching {url}: {e}")
+            print(f" -> Error: {e}")
 
-    # Giữ lại tối đa 130 ngày gần nhất sắp xếp theo thứ tự thời gian
     sorted_dates = sorted(store.keys())[-130:]
     trimmed_store = {d: store[d] for d in sorted_dates}
 
